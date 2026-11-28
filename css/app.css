@@ -11,17 +11,10 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
-.hrow{display:flex;align-items:baseline;gap:10px;padding:10px max(3vw,14px) 4px}
-.hrow b{font-size:18px}.hrow span{color:var(--mut);font-size:13px}
-nav{display:flex;gap:6px;overflow-x:auto;padding:6px max(3vw,14px) 10px;scrollbar-width:none}
-nav::-webkit-scrollbar{display:none}
-nav a{flex:none;text-decoration:none;color:var(--ink);border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 12px;font-size:14px;min-height:36px;display:flex;align-items:center}
-nav a.on{background:var(--acc);border-color:var(--acc);color:#fff}
-nav a.soon{color:var(--mut);border-style:dashed;pointer-events:none}
 main{max-width:1240px;margin:0 auto;padding:14px max(3vw,12px) 60px}
 .chap{display:none;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start}
 .chap.on{display:grid}
-.viz{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;position:sticky;top:96px}
+.viz{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;position:sticky;top:72px}
 .viz canvas,.txt canvas{display:block;width:100%}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .sq{aspect-ratio:1/1}
@@ -49,12 +42,11 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 @media(max-width:860px){
   .chap.on{display:block}
   .viz{position:static;padding:8px;margin-bottom:14px}
-  header .hrow span{display:none}
   .sl{grid-template-columns:6.4em minmax(0,1fr) 4.2em;font-size:13.5px}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 
-.chap{scroll-margin-top:100px}
+.chap{scroll-margin-top:70px}
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .wide{aspect-ratio:2.2/1}
 .mid{aspect-ratio:1.6/1}
@@ -83,3 +75,30 @@ table.t th{color:var(--mut);font-weight:500}
 .log{font-size:14px;margin:6px 0;padding-left:18px}
 .log li{margin:3px 0}
 .log li.cur{font-weight:600}
+
+table.t{display:block;overflow-x:auto;max-width:100%}
+@media(min-width:861px){.viz{max-height:calc(100vh - 86px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}}
+
+/* ---------- barre de navigation compacte ---------- */
+.bar{display:flex;align-items:center;gap:12px;padding:8px max(3vw,12px)}
+.brand{font-weight:700;font-size:17px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.chnav{display:flex;align-items:center;gap:6px;margin-left:auto;min-width:0;flex:0 1 560px}
+.chnav .arr{width:44px;min-height:44px;padding:0;font-size:22px;line-height:1;flex:none}
+.chnav .arr:disabled{opacity:.3;cursor:default}
+.chnav .cur{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;text-align:left;font-weight:600}
+#curn{flex:none;background:var(--acc);color:#fff;border-radius:12px;padding:1px 8px;font-size:13px}
+#curt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chev{flex:none;color:var(--mut);transition:transform .2s}
+.cur[aria-expanded=true] .chev{transform:rotate(180deg)}
+.prog{height:3px;background:var(--line)}
+.prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.panel{position:absolute;left:0;right:0;top:100%;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 14px 30px -18px rgba(0,0,0,.4);padding:14px max(3vw,12px) 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 22px;max-height:calc(100vh - 70px);overflow-y:auto}
+.panel[hidden]{display:none}
+.panel h4{margin:6px 0 2px;font-size:12.5px;color:var(--mut);font-weight:600}
+.panel a{display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink);padding:8px 8px;border-radius:8px;min-height:40px}
+.panel a:hover{background:light-dark(#f3f0ff,#2a2840)}
+.panel a.on{background:var(--acc);color:#fff}
+.panel a b{width:1.6em;text-align:right;font-variant-numeric:tabular-nums;color:inherit;opacity:.7}
+header{position:sticky}
+@media(max-width:600px){.brand{display:none}.ch}
+@media (prefers-reduced-motion:reduce){.chev,.prog i{transition:none}}

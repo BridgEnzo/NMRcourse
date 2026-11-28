@@ -1,4 +1,4 @@
-import { $, C, H, nf, nt, col, tex, sphere, dragView, plot, slider } from '../core.js';
+import { $, C, H, nf, nt, col, tex, sphere, dragView, plot, slider, coalesce } from '../core.js';
 import { run, computeFID, spectrum, referenceSequence, observables, metric, BASIS, IDX, FRAME_STRIDE, DEFAULT_PARAMS } from '../engine2.js';
 
 // ---------------------------------------------------------------------
@@ -40,15 +40,17 @@ function label(e) {
   if (e.type === 'grad') return `G ${nt(+e.area, 1)}`;
   return `acq ${e.obs === 'S' ? 'C' : 'H'}${e.dec ? ' (déc.)' : ''}`;
 }
+// sans gradient, l'échantillon est homogène : une seule tranche suffit (calcul ~50× plus rapide)
+const P = () => s.blocks.some(b => b.type === 'grad') ? { ...s.p, nSlices: 64 } : { ...s.p, nSlices: 1, inhom: 0 };
 function simulate() {
-  const seq = { events: s.blocks };
-  res = run(seq, s.p, { record: true });
+  const seq = { events: s.blocks }, p = P();
+  res = run(seq, p, { record: true });
   spec = null;
   if (res.acqIdx >= 0) {
     const a = s.blocks[res.acqIdx];
-    spec = spectrum(computeFID(res.ens, s.p, a, 512), 0, 2);
-    const rr = run(referenceSequence(s.p, a), s.p);
-    const sr = spectrum(computeFID(rr.ens, s.p, a, 512), 0, 2);
+    spec = spectrum(computeFID(res.ens, p, a, 512), 0, 2);
+    const rr = run(referenceSequence(p, a), p);
+    const sr = spectrum(computeFID(rr.ens, p, a, 512), 0, 2);
     ref = Math.max(...sr.re.map((v, k) => Math.hypot(v, sr.im[k]))) || 1;
   }
   s.fi = Math.min(s.fi, res.frames.length - 1);
@@ -75,7 +77,7 @@ function verdict() {
   if (res.acqIdx < 0) return 'Ajoute une <b>acquisition</b>.';
   const a = s.blocks[res.acqIdx], st = res.after[res.acqIdx], o = observables(st.c, res.d, a)[0], m = metric(st.c, res.d, a);
   const who = a.obs === 'S' ? '¹³C' : '¹H';
-  const rI = run({ events: s.blocks }, s.p, { source: 'I' }), oI = observables(rI.after[res.acqIdx].c, res.d, a)[0];
+  const rI = run({ events: s.blocks }, P(), { source: 'I' }), oI = observables(rI.after[res.acqIdx].c, res.d, a)[0];
   const fromH = (a.dec ? oI.inPhase : Math.hypot(oI.inPhase, oI.anti));
   let t = `Signal ${who} : <b>${nt(m)}</b> × une 90° directe sur ${who}`;
   t += a.dec ? ` (en phase : ${nt(o.inPhase)}, antiphase perdue sous découplage : ${nt(o.anti)}).` : ` (en phase ${nt(o.inPhase)}, antiphase ${nt(o.anti)}).`;
@@ -111,18 +113,21 @@ function renderEd() {
       e.S = v.includes('S') ? { angle: ang, phase: e.S ? e.S.phase : p1 } : null;
       renderTL(); upd();
     });
-    $('#u_ea', R).oninput = ev => { const v = +ev.target.value; if (e.I) e.I.angle = v; if (e.S) e.S.angle = v; $('#u_eao', R).textContent = v + '°'; upd(); };
+    const ua = coalesce(() => upd());
+    $('#u_ea', R).oninput = ev => { const v = +ev.target.value; if (e.I) e.I.angle = v; if (e.S) e.S.angle = v; $('#u_eao', R).textContent = v + '°'; ua(); };
     if (e.I) seg('#u_ep1', [0, 90, 180, 270].map(p => [p, '¹H ' + phn(p)]), e.I.phase, v => { e.I.phase = +v; renderEd(); upd(); });
     if (e.S) seg('#u_ep2', [0, 90, 180, 270].map(p => [p, '¹³C ' + phn(p)]), e.S.phase, v => { e.S.phase = +v; renderEd(); upd(); });
   } else if (e.type === 'delay') {
     el.innerHTML = `<div class="sl"><label for="u_ed">durée</label><input id="u_ed" type="range" min="0" max="8" step="0.01" value="${e.ms}"><output id="u_edo">${nt(+e.ms)} ms</output></div>
       <div class="btns"><button data-j="4">1/(4J)</button><button data-j="2">1/(2J)</button><button data-j="1">1/J</button></div>`;
-    const set = v => { e.ms = v; $('#u_ed', R).value = v; $('#u_edo', R).textContent = nt(v) + ' ms'; upd(); };
+    const ud = coalesce(() => upd());
+    const set = v => { e.ms = v; $('#u_ed', R).value = v; $('#u_edo', R).textContent = nt(v) + ' ms'; ud(); };
     $('#u_ed', R).oninput = ev => set(+ev.target.value);
     el.querySelectorAll('[data-j]').forEach(b => { b.onclick = () => set(+(1000 / (s.p.J * +b.dataset.j)).toFixed(3)); });
   } else if (e.type === 'grad') {
     el.innerHTML = `<div class="sl"><label for="u_eg">aire</label><input id="u_eg" type="range" min="-2" max="2" step="0.05" value="${e.area}"><output id="u_ego">${nt(+e.area)}</output></div>`;
-    $('#u_eg', R).oninput = ev => { e.area = +ev.target.value; $('#u_ego', R).textContent = nt(e.area); upd(); };
+    const ug = coalesce(() => upd());
+    $('#u_eg', R).oninput = ev => { e.area = +ev.target.value; $('#u_ego', R).textContent = nt(e.area); ug(); };
   } else {
     el.innerHTML = `<div class="seg" id="u_eo"></div><div class="seg" id="u_edc" style="margin-top:6px"></div>`;
     seg('#u_eo', [['I', 'détecter ¹H'], ['S', 'détecter ¹³C']], e.obs, v => { e.obs = v; renderTL(); upd(); });
@@ -214,9 +219,10 @@ export default {
       s.fi = Math.max(0, k - 1); s.play = true; btn(); draw();
     };
     $('#u_an', R).onclick = () => { s.play = !s.play; if (s.play && s.fi >= res.frames.length - 1) s.fi = 0; btn(); };
-    slider(R, 'u_J', s.p, 'J', v => Math.round(v) + ' Hz', () => upd());
-    slider(R, 'u_T2I', s.p, 'T2I', v => nt(v) + ' s', () => upd());
-    slider(R, 'u_T2S', s.p, 'T2S', v => nt(v) + ' s', () => upd());
+    const u = coalesce(() => upd());
+    slider(R, 'u_J', s.p, 'J', v => Math.round(v) + ' Hz', u);
+    slider(R, 'u_T2I', s.p, 'T2I', v => nt(v) + ' s', u);
+    slider(R, 'u_T2S', s.p, 'T2S', v => nt(v) + ' s', u);
     [$('#u_h', R), $('#u_c', R)].forEach(cv => dragView(cv, () => res && draw()));
     renderTL();
     simulate(); s.fi = 0;

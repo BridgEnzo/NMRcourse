@@ -12,8 +12,16 @@
 </head>
 <body>
 <header>
-  <div class="hrow"><b>RMN Visuelle</b><span>les équations de la RMN, branchées sur leurs dessins</span></div>
-  <nav id="nav" aria-label="Chapitres"></nav>
+  <div class="bar">
+    <a class="brand" href="#zeeman">RMN Visuelle</a>
+    <div class="chnav">
+      <button id="prev" class="arr" aria-label="Chapitre précédent">‹</button>
+      <button id="menu" class="cur" aria-expanded="false" aria-controls="panel"><span id="curn"></span><span id="curt"></span><span class="chev" aria-hidden="true">▾</span></button>
+      <button id="next" class="arr" aria-label="Chapitre suivant">›</button>
+    </div>
+  </div>
+  <div class="prog" aria-hidden="true"><i id="progbar"></i></div>
+  <nav id="panel" class="panel" aria-label="Chapitres" hidden></nav>
 </header>
 <main></main>
 <noscript><p style="padding:20px">Cette application nécessite JavaScript.</p></noscript>

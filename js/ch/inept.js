@@ -1,7 +1,9 @@
-import { $, C, H, nf, nt, col, tex, setup, arrow, text, plot, slider, lorentz, TAU } from '../core.js';
+import { $, C, H, nf, nt, col, tex, setup, arrow, text, plot, slider, lorentz, coalesce, TAU } from '../core.js';
+import { run, FRAME_STRIDE, DEFAULT_PARAMS } from '../engine2.js';
 
 const G = 0.2514; // γC/γH
-const s = { tau: 1.79, J: 140, step: 0, play: false, acc: 0 };
+const s = { tau: 1.79, J: 140, step: 0, play: false, all: false, fi: 0, end: 0 };
+let sim = null;
 let R, stau;
 const STEPS = [
   { b: 'Équilibre', d: String.raw`\sigma_0=\hat I_z+\tfrac{\gamma_C}{\gamma_H}\hat S_z=\hat I_z+0{,}25\,\hat S_z`, t: "Les deux noyaux sont polarisés selon z, mais le ¹³C quatre fois moins que le ¹H (rapport des γ). C'est cette faiblesse que l'INEPT va contourner." },
@@ -12,23 +14,19 @@ const STEPS = [
   { b: '90°ᵧ (¹H) + 90°ₓ (¹³C)', d: String.raw`-2\hat I_x\hat S_z\sin(2\pi J\tau)\xrightarrow{90^\circ_y(\hat I)}2\hat I_z\hat S_z\sin\xrightarrow{90^\circ_x(\hat S)}-2\hat I_z\hat S_y\sin(2\pi J\tau)`, t: "Les deux impulsions simultanées font passer l'antiphase du ¹H au ¹³C. Le ¹³C a maintenant deux composantes opposées, avec l'amplitude du ¹H." },
   { b: 'Acquisition ¹³C', d: String.raw`\text{signal}(^{13}\mathrm C)\propto\underbrace{-2\hat I_z\hat S_y\sin(2\pi J\tau)}_{\text{transféré : }\times1}+\underbrace{0{,}25\,\hat S_y}_{\text{propre}}`, t: "On détecte un doublet ¹³C antiphase, environ 4 fois plus intense qu'une excitation directe (raies grises)." },
 ];
-function state(k) {
-  const c = Math.cos(Math.PI * s.J * s.tau / 1000), sn = Math.sin(Math.PI * s.J * s.tau / 1000);
-  const c2 = Math.cos(TAU * s.J * s.tau / 1000), s2 = Math.sin(TAU * s.J * s.tau / 1000);
-  return [
-    { Iz: 1, Sz: G },
-    { Iy: -1, Sz: G },
-    { Iy: -c, IxSz: sn, Sz: G },
-    { Iy: c, IxSz: -sn, Sz: -G },
-    { Iy: c2, IxSz: -s2, Sz: -G },
-    { Iy: c2, IzSy: -s2, Sy: G },
-    { Iy: c2, IzSy: -s2, Sy: G },
-  ][k];
+// la séquence est calculée par le moteur exact (matrice densité 4×4) ; les étapes 1 à 6 = événements 0 à 5
+function simulate() {
+  const p = { ...DEFAULT_PARAMS, mode: 'hetero', nucS: '13C', nuI: 0, nuS: 0, J: s.J, inhom: 0, nSlices: 1, T1I: 0, T2I: 0, T1S: 0, T2S: 0, sigma: 0, ds: 0 };
+  const P = (I, S) => ({ type: 'pulse', I, S });
+  const seq = { events: [P({ angle: 90, phase: 0 }, null), { type: 'delay', ms: s.tau }, P({ angle: 180, phase: 0 }, { angle: 180, phase: 0 }), { type: 'delay', ms: s.tau }, P({ angle: 90, phase: 90 }, { angle: 90, phase: 0 }), { type: 'acq', obs: 'S', dec: false }] };
+  sim = run(seq, p, { record: true });
+  sim.range = k => { // frames de l'étape k
+    if (k === 0) return [0, 0];
+    let a = -1, b = -1; sim.frames.forEach((f, i) => { if (f.ev === k - 1) { if (a < 0) a = i; b = i; } });
+    return [Math.max(0, a - 1), b];
+  };
 }
-const v = (o, k) => o[k] || 0;
-function compsH(o) { return [[v(o, 'Ix') + v(o, 'IxSz'), v(o, 'Iy') + v(o, 'IySz'), v(o, 'Iz') + v(o, 'IzSz')], [v(o, 'Ix') - v(o, 'IxSz'), v(o, 'Iy') - v(o, 'IySz'), v(o, 'Iz') - v(o, 'IzSz')]]; }
-function compsC(o) { return [[v(o, 'Sx') + v(o, 'IzSx'), v(o, 'Sy') + v(o, 'IzSy'), v(o, 'Sz') + v(o, 'IzSz')], [v(o, 'Sx') - v(o, 'IzSx'), v(o, 'Sy') - v(o, 'IzSy'), v(o, 'Sz') - v(o, 'IzSz')]]; }
-
+const vec = (f, sp, c) => { const b = (sp * 2 + c) * FRAME_STRIDE; return [f.v[b], f.v[b + 1], f.v[b + 2]]; };
 function panel(cv, title, [a, b], lab) {
   const [g, w, h] = setup(cv), c = C();
   const cx = w * 0.42, cy = h / 2 + 6, r = Math.min(w * 0.36, h * 0.38);
@@ -49,10 +47,16 @@ function panel(cv, title, [a, b], lab) {
   text(g, 'z', zx + 3, cy - r - 6, c.z, '600 12px system-ui');
   text(g, `${lab} α`, cx - r, h - 6, c.a, '600 11px system-ui'); text(g, `${lab} β`, cx, h - 6, c.b, '600 11px system-ui');
 }
+function goStep(k, play) {
+  s.step = k; const [a, b] = sim.range(k);
+  s.fi = play ? a : b; s.end = b; s.play = play && b > a; s.pause = 0;
+  if (!s.play && s.all) s.pause = k < STEPS.length - 1 ? 0.9 : 0;
+  draw();
+}
 function draw() {
-  const c = C(), o = state(s.step);
-  panel($('#i_h', R), '¹H', compsH(o), '¹³C');
-  panel($('#i_c', R), '¹³C', compsC(o), '¹H');
+  const c = C(), f = sim.frames[Math.min(s.fi, sim.frames.length - 1)];
+  panel($('#i_h', R), '¹H', [vec(f, 0, 0), vec(f, 0, 1)], '¹³C');
+  panel($('#i_c', R), '¹³C', [vec(f, 1, 0), vec(f, 1, 1)], '¹H');
   // étapes
   R.querySelectorAll('#i_steps button').forEach((b, k) => b.classList.toggle('sel', k === s.step));
   const S = STEPS[s.step];
@@ -67,7 +71,7 @@ function draw() {
   });
   // spectre ¹³C final
   if (s.step === 6) {
-    const [ca, cb] = compsC(o), sp = [], ref = [];
+    const fe = sim.frames[sim.range(6)[0] + 1] || f, ca = vec(fe, 1, 0), cb = vec(fe, 1, 1), sp = [], ref = [];
     for (let k = 0; k <= 400; k++) {
       const f = -250 + k * 1.25;
       sp.push([f, ca[1] * lorentz(f, s.J / 2, 0.08)[0] + cb[1] * lorentz(f, -s.J / 2, 0.08)[0]]);
@@ -115,16 +119,21 @@ export default {
   init(root) {
     R = root;
     $('#i_steps', R).innerHTML = STEPS.map((x, k) => `<button data-k="${k}">${k}. ${x.b}</button>`).join('');
-    $('#i_steps', R).addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { s.step = +b.dataset.k; s.play = false; draw(); } });
-    stau = slider(R, 'i_tau', s, 'tau', v => nt(v) + ' ms', draw);
-    slider(R, 'i_J', s, 'J', v => Math.round(v) + ' Hz', draw);
-    $('#i_opt', R).addEventListener('click', () => { stau.set(+(250 / s.J).toFixed(2)); draw(); });
-    $('#i_an', R).addEventListener('click', () => { s.step = 0; s.play = true; s.acc = 0; draw(); });
+    $('#i_steps', R).addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { s.all = false; goStep(+b.dataset.k, true); } });
+    const re = coalesce(() => { simulate(); const [, b] = sim.range(s.step); s.fi = b; s.play = false; draw(); });
+    stau = slider(R, 'i_tau', s, 'tau', v => nt(v) + ' ms', re);
+    slider(R, 'i_J', s, 'J', v => Math.round(v) + ' Hz', re);
+    $('#i_opt', R).addEventListener('click', () => { stau.set(+(250 / s.J).toFixed(2)); re(); });
+    $('#i_an', R).addEventListener('click', () => { s.all = true; goStep(1, true); });
+    simulate();
   },
   draw,
   tick(dt) {
+    if (s.pause > 0) { s.pause -= dt; if (s.pause <= 0) { s.pause = 0; if (s.all) goStep(s.step + 1, true); } return; }
     if (!s.play) return;
-    s.acc += dt;
-    if (s.acc > 1.6) { s.acc = 0; s.step++; if (s.step >= STEPS.length - 1) { s.step = STEPS.length - 1; s.play = false; } draw(); }
+    s.fi = Math.min(s.end, s.fi + Math.max(1, Math.round(dt * 45)));
+    if (s.fi >= s.end) { s.play = false; if (s.all && s.step < STEPS.length - 1) s.pause = 0.9; else s.all = false; }
+    draw();
   },
+
 };

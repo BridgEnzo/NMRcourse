@@ -1,4 +1,4 @@
-import { $, C, H, nf, nt, col, tex, sphere, dragView, plot, slider, lorentz, DEG, TAU } from '../core.js';
+import { $, C, H, nf, nt, col, tex, sphere, dragView, plot, slider, lorentz, coalesce, DEG, TAU } from '../core.js';
 
 // ---------------------------------------------------------------------
 //  Constructeur de séquences : un spin, des isochromats (inhomogénéité),
@@ -164,11 +164,13 @@ function renderEditor() {
   if (b.t === 'p') {
     el.innerHTML = `<div class="sl"><label for="q_ea">angle</label><input id="q_ea" type="range" min="0" max="360" step="1" value="${b.a}"><output id="q_eao">${Math.round(b.a)}°</output></div>
       <div class="seg" id="q_eph">${[0, 90, 180, 270].map(p => `<button data-ph="${p}"${p === b.ph ? ' class="sel"' : ''}>phase ${phn(p)}</button>`).join('')}</div>`;
-    $('#q_ea', R).addEventListener('input', e => { b.a = +e.target.value; $('#q_eao', R).textContent = b.a + '°'; update(false); });
+    const ua = coalesce(() => update(false));
+    $('#q_ea', R).addEventListener('input', e => { b.a = +e.target.value; $('#q_eao', R).textContent = b.a + '°'; ua(); });
     $('#q_eph', R).addEventListener('click', e => { const t = e.target.closest('[data-ph]'); if (!t) return; b.ph = +t.dataset.ph; renderEditor(); update(false); });
   } else {
     el.innerHTML = `<div class="sl"><label for="q_ed2">durée τ</label><input id="q_ed2" type="range" min="0" max="2.5" step="0.01" value="${b.s}"><output id="q_ed2o">${nt(b.s)} s</output></div>`;
-    $('#q_ed2', R).addEventListener('input', e => { b.s = +e.target.value; $('#q_ed2o', R).textContent = nt(b.s) + ' s'; update(false); });
+    const ud = coalesce(() => update(false));
+    $('#q_ed2', R).addEventListener('input', e => { b.s = +e.target.value; $('#q_ed2o', R).textContent = nt(b.s) + ' s'; ud(); });
   }
 }
 function update(resetFrame = true) {
@@ -252,10 +254,11 @@ export default {
     });
     $('#q_an', R).addEventListener('click', () => { s.play = !s.play; if (s.play && s.fi >= sim.frames.length - 1) s.fi = 0; btn(); });
     $('#q_iso', R).addEventListener('click', e => { s.iso = !s.iso; e.target.classList.toggle('sel', s.iso); draw(); });
-    slider(R, 'q_nu', s, 'nu', v => nt(v) + ' Hz', () => update(false));
-    slider(R, 'q_dnu', s, 'dnu', v => nt(v, 1) + ' Hz', () => update(false));
-    slider(R, 'q_T1', s, 'T1', v => nt(v) + ' s', () => update(false));
-    slider(R, 'q_T2', s, 'T2', v => nt(v) + ' s', () => update(false));
+    const u = coalesce(() => update(false));
+    slider(R, 'q_nu', s, 'nu', v => nt(v) + ' Hz', u);
+    slider(R, 'q_dnu', s, 'dnu', v => nt(v, 1) + ' Hz', u);
+    slider(R, 'q_T1', s, 'T1', v => nt(v) + ' s', u);
+    slider(R, 'q_T2', s, 'T2', v => nt(v) + ' s', u);
     dragView($('#q_s', R), () => draw());
     renderTimeline();
     sim = simulate(); s.fi = 0;

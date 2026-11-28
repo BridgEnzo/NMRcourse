@@ -4,6 +4,7 @@ const s = { k: 6, m: 0.35, nA: 2.5, nX: -1.5, play: false, acc: 0 };
 const NI = 48, SW1 = 8, T2 = 1.2;    // incréments t₁, largeur spectrale F1 (Hz), T₂
 const dt1 = () => 1 / SW1;
 let R, sk;
+const mapCache = { key: null };
 // amplitude de transfert : a[j][k] = part du signal modulé par ν_j en t₁ et détecté à ν_k en t₂
 const amps = () => [[1 - s.m, s.m], [s.m, 1 - s.m]];
 const nus = () => [s.nA, s.nX];
@@ -49,12 +50,17 @@ function draw() {
     const img = g.createImageData(1, 1); void img;
     const nx = 90, ny = 70, a = amps();
     const cellW = (w - L - Rm) / nx, cellH = (h - T - B) / ny;
+    const key = [s.m, s.nA, s.nX].join();
+    if (mapCache.key !== key) {
     let mx = 0; const vals = [];
     for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) {
       const f2 = F - (ix + 0.5) / nx * 2 * F, f1 = F - (iy + 0.5) / ny * 2 * F; let v = 0;
       for (let j = 0; j < 2; j++) for (let k = 0; k < 2; k++) v += a[j][k] * lorentz(f1, nu[j], T2 * 0.6)[0] * lorentz(f2, nu[k], T2 * 0.6)[0];
       vals.push(v); mx = Math.max(mx, v);
     }
+    Object.assign(mapCache, { key, vals, mx });
+    }
+    const { vals, mx } = mapCache;
     vals.forEach((v, n) => {
       const ix = n % nx, iy = Math.floor(n / nx), u = Math.sqrt(Math.max(0, v) / mx);
       g.fillStyle = `rgba(90,69,214,${u.toFixed(3)})`;

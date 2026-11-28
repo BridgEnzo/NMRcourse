@@ -13,6 +13,7 @@ const shown = Array.from({ length: SHOW }, (_, k) => q((k + 0.5) / SHOW));
 const many = Array.from({ length: NSIG }, (_, k) => q((k + 0.5) / NSIG));
 const s = { tau: 0.6, dnu: 2.5, T2: 3, t: 0, play: false, phase: 'x' };
 let R, st;
+const cache = { key: null };
 const TM = () => 3 * s.tau;
 // angle de l'isochromat d'offset δ à l'instant t (départ sur +x ; 180° à τ)
 function phi(d, t) {
@@ -44,17 +45,21 @@ function draw() {
     arrow(g, cx, cy, cx + re * r, cy - im * r, c.m, 4.5);
     text(g, s.t < s.tau ? 'défocalisation' : s.t < 2 * s.tau ? 'refocalisation' : s.t < 2 * s.tau + 0.05 ? 'ÉCHO' : 'après l\'écho', 8, 18, c.mut, '600 12px system-ui');
   }
-  const n = 400, Tm = TM(), sp = [], env = [], fidp = [];
-  for (let k = 0; k <= n; k++) {
-    const t = k / n * Tm, [re, im] = sig(t);
-    sp.push([t, Math.hypot(re, im)]); env.push([t, Math.exp(-t / s.T2)]);
+  const key = [s.tau, s.dnu, s.T2, s.phase].join();
+  if (cache.key !== key) { // courbes recalculées seulement quand un paramètre change
+    const n = 300, Tm = TM(); cache.sp = []; cache.env = []; cache.fidp = []; cache.key = key;
+    for (let k = 0; k <= n; k++) {
+      const t = k / n * Tm, [re, im] = sig(t);
+      cache.sp.push([t, Math.hypot(re, im)]); cache.env.push([t, Math.exp(-t / s.T2)]);
+      let a = 0; for (const g of many) a += Math.cos(TAU * g * s.dnu * t); cache.fidp.push([t, Math.abs(a / NSIG) * Math.exp(-t / s.T2)]);
+    }
   }
-  for (let k = 0; k <= n; k++) { const t = k / n * Tm; let a = 0; for (const g of many) a += Math.cos(TAU * g * s.dnu * t); fidp.push([t, Math.abs(a / NSIG) * Math.exp(-t / s.T2)]); }
+  const { sp, env, fidp } = cache, Tm = TM();
   plot($('#e_p', R), [
     { pts: env, color: c.mut, w: 1.2, dash: true },
     { pts: fidp, color: c.line, w: 1.6 },
     { pts: sp.filter(p => p[0] <= s.t), color: c.m, w: 2.4 },
-  ], { xmin: 0, xmax: Tm, ymin: 0, ymax: 1.05, marks: [{ x: s.tau, color: c.b1 }, { x: 2 * s.tau, color: c.m }], xlabel: 't (s) →', title: 'amplitude |M_xy| : écho (violet), FID sans 180° (gris), e^(−t/T₂) (pointillés)' });
+  ], { xmin: 0, xmax: Tm, ymin: 0, ymax: 1.05, marks: [{ x: s.tau, color: c.b1 }, { x: 2 * s.tau, color: c.m }], xlabel: 't (s) →', title: '|Mxy| : écho (violet), sans 180° (gris)' });
   eqs();
 }
 function eqs() {
@@ -103,7 +108,7 @@ export default {
   init(root) {
     R = root;
     st = slider(R, 'e_t', s, 't', v => nt(v) + ' s', () => { s.play = false; btn(); draw(); });
-    slider(R, 'e_tau', s, 'tau', v => nt(v) + ' s', () => { $('#e_t', R).max = TM(); draw(); });
+    slider(R, 'e_tau', s, 'tau', v => nt(v) + ' s', () => { $('#e_t', R).max = TM(); if (s.t > TM()) st.set(TM()); draw(); });
     slider(R, 'e_d', s, 'dnu', v => nt(v, 1) + ' Hz', draw);
     slider(R, 'e_T2', s, 'T2', v => nt(v, 1) + ' s', draw);
     $('#e_t', R).max = TM();

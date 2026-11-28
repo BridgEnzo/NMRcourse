@@ -30,11 +30,27 @@ export function sci(x, d = 2) { // 1,23 \times 10^{-5}
 }
 
 // --- équations ---
+// rendu KaTeX mis en cache et limité à ~14 images/s par équation : les animations restent fluides
+const TX = new WeakMap();
+function texNow(el, s, display) {
+  if (window.katex) { try { katex.render(s, el, { displayMode: display, throwOnError: false, strict: false }); return; } catch (e) { /* repli */ } }
+  el.textContent = s;
+}
 export function tex(el, s, display = true) {
   if (typeof el === 'string') el = document.getElementById(el);
   if (!el) return;
-  if (window.katex) { try { katex.render(s, el, { displayMode: display, throwOnError: false, strict: false }); return; } catch (e) { /* repli */ } }
-  el.textContent = s;
+  let st = TX.get(el);
+  if (!st) { st = { cur: null, pend: null, last: -1e9, timer: null }; TX.set(el, st); }
+  st.pend = s; st.display = display;
+  if (st.cur === s) return;
+  const go = () => { st.timer = null; st.last = performance.now(); if (st.cur !== st.pend) { st.cur = st.pend; texNow(el, st.pend, st.display); } };
+  const dt = performance.now() - st.last;
+  if (dt > 70) go(); else if (!st.timer) st.timer = setTimeout(go, 70 - dt);
+}
+/** regroupe les mises à jour coûteuses à une par image d'écran */
+export function coalesce(fn) {
+  let q = false;
+  return () => { if (q) return; q = true; requestAnimationFrame(() => { q = false; fn(); }); };
 }
 export function renderStatic(root) {
   $$('[data-tex]', root).forEach(el => tex(el, el.dataset.tex, !el.classList.contains('im')));

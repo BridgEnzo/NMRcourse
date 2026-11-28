@@ -3,7 +3,7 @@ import { $, C, H, nf, nt, col, tex, setup, text, dash, slider, TAU } from '../co
 // Spectre ¹H fictif : groupes typiques (δ en ppm), un doublet J = 7 Hz et un système AB
 const GROUPS = [
   { d: 0, n: 'TMS', I: 0.6, J: 0 },
-  { d: 1.25, n: 'CH₃ (d, 7 Hz)', I: 1, J: 7 },
+  { d: 1.25, n: 'CH₃', I: 1, J: 7 },
   { d: 3.35, n: 'OCH₃', I: 1, J: 0 },
   { d: 7.26, n: 'aromatique', I: 0.7, J: 0 },
   { d: 9.8, n: 'CHO', I: 0.4, J: 0 },
@@ -39,7 +39,7 @@ function spectrumPPM() {
   const mx = Math.max(...pts.map(p => p[1]));
   g.strokeStyle = c.acc; g.lineWidth = 1.6; g.beginPath();
   pts.forEach((p, k) => k ? g.lineTo(X(p[0]), Y(p[1] / mx * 0.9)) : g.moveTo(X(p[0]), Y(p[1] / mx * 0.9))); g.stroke();
-  GROUPS.forEach(G => text(g, G.n, X(G.d), T + 10, c.mut, '10px system-ui', 'center'));
+  GROUPS.forEach((G, k) => text(g, G.n, X(G.d), T + 10 + (k % 2) * 11, c.mut, '10px system-ui', 'center'));
   text(g, 'AB', X(AB_C), T + 10, c.b1, '600 10px system-ui', 'center');
 }
 function zoom(cv, center, halfHz, title, draw) {
@@ -52,16 +52,16 @@ function zoom(cv, center, halfHz, title, draw) {
 function draw() {
   spectrumPPM();
   // zoom sur le doublet CH3, axe en Hz
-  zoom($('#c_d', R), 1.25, 30, 'zoom CH₃ : axe en Hz (centré)', (g, X, Y, c, w, h, B) => {
+  zoom($('#c_d', R), 1.25, 30, 'doublet CH₃ (Hz)', (g, X, Y, c, w, h, B) => {
     const pts = []; for (let k = 0; k <= 400; k++) { const f = -30 + k * 0.15; pts.push([f, 0.5 * lor(f, 3.5, 0.9) + 0.5 * lor(f, -3.5, 0.9)]); }
     g.strokeStyle = c.acc; g.lineWidth = 1.8; g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(X(p[0]), Y(p[1] * 1.7)) : g.moveTo(X(p[0]), Y(p[1] * 1.7))); g.stroke();
     [-20, -10, 0, 10, 20].forEach(f => text(g, f, X(f), h - 6, c.mut, '11px system-ui', 'center'));
-    text(g, 'J = 7 Hz', X(0), Y(0.95), c.b1, '600 12px system-ui', 'center');
-    text(g, `= ${nt(7 / s.B0, 4)} ppm`, X(0), Y(0.66), c.mut, '11px system-ui', 'center');
+    text(g, 'J = 7 Hz', w - 10, 12, c.b1, '600 12px system-ui', 'right');
+    text(g, `= ${nt(7 / s.B0, 4)} ppm`, w - 10, 26, c.mut, '11px system-ui', 'right');
   });
   // zoom AB
   const span = Math.max(40, s.ab * s.B0 + 3 * s.Jab);
-  zoom($('#c_ab', R), AB_C, span, 'système AB : effet de toit', (g, X, Y, c, w, h, B) => {
+  zoom($('#c_ab', R), AB_C, span, 'système AB (Hz)', (g, X, Y, c, w, h, B) => {
     const L = abLines(s.B0), pts = [];
     for (let k = 0; k <= 600; k++) { const f = -span + k / 300 * span; let v = 0; for (const [p, a] of L) v += a / 2 * lor(f, p, span / 80); pts.push([f, v]); }
     const mx = Math.max(...pts.map(p => p[1]));
@@ -74,7 +74,7 @@ function draw() {
 }
 function eqs() {
   const dv = s.ab * s.B0, D = Math.hypot(dv, s.Jab);
-  tex($('#c_l', R), String.raw`\begin{aligned}\nu-\nu_{\text{TMS}}&=\delta\cdot\nu_0=3{,}35\ \text{ppm}\times${nf(s.B0, 0)}\ \text{MHz}=${col(H.o, nf(3.35 * s.B0, 0) + '\\ \\text{Hz}')}\\ \frac{\Delta\nu_{AB}}{J}&=\frac{${nf(s.ab)}\times${nf(s.B0, 0)}}{${nf(s.Jab, 0)}}=${col(H.o, nf(dv / s.Jab, 1))}\end{aligned}`);
+  tex($('#c_l', R), String.raw`\begin{aligned}\nu-\nu_{\text{TMS}}&=\delta\,\nu_0=3{,}35\times${nf(s.B0, 0)}=${col(H.o, nf(3.35 * s.B0, 0) + '\\ \\text{Hz}')}\\ \frac{\Delta\nu_{AB}}{J}&=\frac{${nf(s.ab)}\times${nf(s.B0, 0)}}{${nf(s.Jab, 0)}}=${col(H.o, nf(dv / s.Jab, 1))}\end{aligned}`);
   tex($('#c_e2', R), String.raw`\sin 2\theta=\frac{J}{\sqrt{\Delta\nu^2+J^2}}=\frac{${nf(s.Jab, 0)}}{${nf(D, 1)}}=${nf(s.Jab / D)}\qquad I_{\text{int}}/I_{\text{ext}}=\frac{1+\sin2\theta}{1-\sin2\theta}=${nf((1 + s.Jab / D) / Math.max(1e-6, 1 - s.Jab / D), 1)}`);
 }
 

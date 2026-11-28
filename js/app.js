@@ -19,9 +19,30 @@ import builder2 from './ch/sequence2.js';
 
 const CH = [zeeman, pulse, fid, fourier, ppm, relax, echo, coupling, density, po, coh, inept, dept, twod, builder, builder2];
 let cur = null;
+const GROUPS = [
+  ['Les bases', ['zeeman', 'impulsion', 'fid', 'fourier', 'ppm']],
+  ['Relaxation et échos', ['relaxation', 'echo']],
+  ['Spins couplés', ['couplage', 'matrice', 'operateurs', 'coherences']],
+  ['Séquences', ['inept', 'dept', 'rmn2d']],
+  ['Concevoir', ['sequence', 'sequence2']],
+];
+const openMenu = (o) => { $('#panel').hidden = !o; $('#menu').setAttribute('aria-expanded', o); };
 
 function build() {
-  $('#nav').innerHTML = CH.map((c, i) => `<a href="#${c.id}" data-c="${c.id}">${i + 1} · ${c.nav}</a>`).join('');
+  const idx = id => CH.findIndex(c => c.id === id);
+  $('#panel').innerHTML = GROUPS.map(([g, ids]) => `<div><h4>${g}</h4>${ids.filter(id => idx(id) >= 0).map(id => `<a href="#${id}" data-c="${id}"><b>${idx(id) + 1}</b>${CH[idx(id)].nav}</a>`).join('')}</div>`).join('');
+  $('#menu').addEventListener('click', e => { e.stopPropagation(); openMenu($('#panel').hidden); });
+  $('#panel').addEventListener('click', e => { if (e.target.closest('a')) openMenu(false); });
+  document.addEventListener('click', e => { if (!e.target.closest('#panel')) openMenu(false); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') openMenu(false);
+    if (e.target.matches('input,select,textarea')) return;
+    const i = CH.indexOf(cur);
+    if (e.key === 'ArrowRight' && e.altKey && i < CH.length - 1) location.hash = CH[i + 1].id;
+    if (e.key === 'ArrowLeft' && e.altKey && i > 0) location.hash = CH[i - 1].id;
+  });
+  $('#prev').addEventListener('click', () => { const i = CH.indexOf(cur); if (i > 0) location.hash = CH[i - 1].id; });
+  $('#next').addEventListener('click', () => { const i = CH.indexOf(cur); if (i < CH.length - 1) location.hash = CH[i + 1].id; });
   const num = html => html.replace(/\{\{ch:([\w-]+)\}\}/g, (_, id) => CH.findIndex(x => x.id === id) + 1);
   $('main').innerHTML = CH.map((c, i) => `<section class="chap" id="${c.id}" aria-labelledby="h-${c.id}">${num(c.html)}
     <div class="next txt-next">${i ? `<a href="#${CH[i - 1].id}">← ${i} · ${CH[i - 1].nav}</a>` : '<span></span>'}${i < CH.length - 1 ? `<a href="#${CH[i + 1].id}">${i + 2} · ${CH[i + 1].nav} →</a>` : '<span></span>'}</div></section>`).join('');
@@ -43,8 +64,13 @@ function show() {
   if (cur === c) return;
   cur = c;
   $$('.chap').forEach(s => s.classList.toggle('on', s.id === c.id));
-  $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.c === c.id));
-  const a = $(`#nav a[data-c="${c.id}"]`); if (a) a.scrollIntoView({ inline: 'center', block: 'nearest' });
+  $$('#panel a').forEach(a => a.classList.toggle('on', a.dataset.c === c.id));
+  const i = CH.indexOf(c);
+  $('#curn').textContent = `${i + 1}/${CH.length}`; $('#curt').textContent = c.nav;
+  $('#prev').disabled = i === 0; $('#next').disabled = i === CH.length - 1;
+  $('#progbar').style.width = ((i + 1) / CH.length * 100) + '%';
+  document.title = `${c.nav} — RMN Visuelle`;
+  openMenu(false);
   if (!c.ready) { renderStatic(c.root); c.ready = true; }
   window.scrollTo(0, 0);
   c.draw();
