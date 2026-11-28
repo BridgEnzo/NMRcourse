@@ -84,7 +84,7 @@ export default {
   <h3>La même chose avec une matrice de rotation</h3>
   <p>Une rotation d'angle θ autour de x (ou de y) s'écrit avec la matrice ci-dessous, appliquée au vecteur d'équilibre (0, 0, M₀). Les nombres suivent le curseur.</p>
   <div class="eq" id="p_e3"></div>
-  <p>En mécanique quantique, c'est l'opérateur <span class="im" data-tex="\hat R_\phi(\theta)=\exp[-i\theta(\cos\phi\,\hat I_x+\sin\phi\,\hat I_y)]"></span> appliqué à la matrice densité (chapitre 8) : la sphère de Bloch en est la représentation exacte pour un spin ½.</p>
+  <p>En mécanique quantique, c'est l'opérateur <span class="im" data-tex="\hat R_\phi(\theta)=\exp[-i\theta(\cos\phi\,\hat I_x+\sin\phi\,\hat I_y)]"></span> appliqué à la matrice densité (chapitre {{ch:matrice}}) : la sphère de Bloch en est la représentation exacte pour un spin ½.</p>
   <h3>Ce que mesure le spectromètre</h3>
   <p>Seule la partie transverse induit un signal dans la bobine : <b>signal ∝ sin θ</b>. La courbe trace ce signal en fonction de t<sub>p</sub>. C'est ainsi qu'on <b>calibre p1</b> sur un spectromètre Bruker : on cherche le zéro à 360° (plus net que le maximum à 90°), puis on divise la durée par 4.</p>
   <canvas id="p_k" style="height:120px"></canvas>

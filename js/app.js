@@ -1,24 +1,29 @@
 // Navigation entre chapitres, boucle d'animation
 import { $, $$, renderStatic } from './core.js';
-import zeeman from './ch/01-zeeman.js';
-import pulse from './ch/02-impulsion.js';
-import fid from './ch/03-fid.js';
-import fourier from './ch/04-fourier.js';
-import relax from './ch/05-relaxation.js';
-import echo from './ch/06-echo.js';
-import coupling from './ch/07-couplage.js';
-import density from './ch/08-matrice.js';
-import po from './ch/09-operateurs.js';
-import inept from './ch/10-inept.js';
-import twod from './ch/11-2d.js';
-import builder from './ch/12-sequence.js';
+import zeeman from './ch/zeeman.js';
+import pulse from './ch/impulsion.js';
+import fid from './ch/fid.js';
+import fourier from './ch/fourier.js';
+import relax from './ch/relaxation.js';
+import echo from './ch/echo.js';
+import coupling from './ch/couplage.js';
+import density from './ch/matrice.js';
+import po from './ch/operateurs.js';
+import inept from './ch/inept.js';
+import twod from './ch/2d.js';
+import builder from './ch/sequence.js';
+import ppm from './ch/ppm.js';
+import coh from './ch/coherences.js';
+import dept from './ch/dept.js';
+import builder2 from './ch/sequence2.js';
 
-const CH = [zeeman, pulse, fid, fourier, relax, echo, coupling, density, po, inept, twod, builder];
+const CH = [zeeman, pulse, fid, fourier, ppm, relax, echo, coupling, density, po, coh, inept, dept, twod, builder, builder2];
 let cur = null;
 
 function build() {
   $('#nav').innerHTML = CH.map((c, i) => `<a href="#${c.id}" data-c="${c.id}">${i + 1} · ${c.nav}</a>`).join('');
-  $('main').innerHTML = CH.map((c, i) => `<section class="chap" id="${c.id}" aria-labelledby="h-${c.id}">${c.html}
+  const num = html => html.replace(/\{\{ch:([\w-]+)\}\}/g, (_, id) => CH.findIndex(x => x.id === id) + 1);
+  $('main').innerHTML = CH.map((c, i) => `<section class="chap" id="${c.id}" aria-labelledby="h-${c.id}">${num(c.html)}
     <div class="next txt-next">${i ? `<a href="#${CH[i - 1].id}">← ${i} · ${CH[i - 1].nav}</a>` : '<span></span>'}${i < CH.length - 1 ? `<a href="#${CH[i + 1].id}">${i + 2} · ${CH[i + 1].nav} →</a>` : '<span></span>'}</div></section>`).join('');
   CH.forEach(c => {
     const root = document.getElementById(c.id);

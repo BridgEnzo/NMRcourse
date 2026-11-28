@@ -109,7 +109,7 @@ export default {
   <canvas id="i_tr" style="height:130px"></canvas>
   <p>La courbe montre ce gain en fonction de τ : maximal pour τ = 1/(4J) (Bruker : <i>d4 = 1s/(4·cnst2)</i>), nul pour τ = 1/(2J). C'est l'exemple type d'une séquence dont l'efficacité dépend d'un paramètre : avec une mauvaise valeur de J, on perd une partie du transfert.</p>
   <h3>Et ensuite</h3>
-  <p>Le doublet obtenu est antiphase : sous découplage ¹H il s'annulerait. L'<b>INEPT refocalisé</b> ajoute un second écho de durée 1/(2J) pour revenir en phase. Avec un INEPT aller puis retour autour d'une évolution t₁ du ¹³C, on obtient la <b>HSQC</b> (chapitre 11).</p>
+  <p>Le doublet obtenu est antiphase : sous découplage ¹H il s'annulerait. L'<b>INEPT refocalisé</b> ajoute un second écho de durée 1/(2J) pour revenir en phase. Avec un INEPT aller puis retour autour d'une évolution t₁ du ¹³C, on obtient la <b>HSQC</b> (chapitre {{ch:rmn2d}}).</p>
   <div class="try"><b>Essaie :</b> mets τ à 3,57 ms (= 1/(2J)) puis déroule : à l'étape 4 les composantes du ¹H sont revenues ensemble sur y, il n'y a plus d'antiphase et rien n'est transféré.</div>
 </div>`,
   init(root) {

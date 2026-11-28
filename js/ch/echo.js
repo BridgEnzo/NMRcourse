@@ -97,7 +97,7 @@ export default {
   <tr><td>S seulement</td><td>évolue</td><td>refocalisé</td><td>refocalisé</td></tr>
   <tr><td>I et S</td><td>refocalisé</td><td>refocalisé</td><td><b>évolue</b></td></tr>
   <tr><td>homonucléaire (tous les ¹H)</td><td colspan="2">refocalisés</td><td><b>évolue</b></td></tr></table>
-  <p>Ce tableau est la « grammaire » de presque toutes les séquences : INEPT (chapitre 10), HSQC, découplage au milieu de t₁…</p>
+  <p>Ce tableau est la « grammaire » de presque toutes les séquences : INEPT (chapitre {{ch:inept}}), HSQC, découplage au milieu de t₁…</p>
   <div class="try"><b>Essaie :</b> passe la 180° selon y. L'écho se forme sur −x au lieu de +x (φ → π − φ) : même amplitude, phase opposée. Avec plusieurs 180° imparfaites, ce choix change tout (CP contre CPMG).</div>
 </div>`,
   init(root) {

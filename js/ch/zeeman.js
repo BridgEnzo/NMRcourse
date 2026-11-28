@@ -103,7 +103,7 @@ export default {
   <tr><td>augmenter B₀</td><td>signal ∝ B₀² environ (aimants de 400 MHz à 1,2 GHz)</td></tr>
   <tr><td>baisser la température</td><td>cryosondes (électronique refroidie : moins de bruit), polarisation à basse T</td></tr>
   <tr><td>détecter un noyau à grand γ</td><td>¹H plutôt que ¹³C : facteur (γ<sub>H</sub>/γ<sub>C</sub>)³ ≈ 64</td></tr>
-  <tr><td>transférer la polarisation</td><td>INEPT : la polarisation du ¹H passe au ¹³C (chapitre 10)</td></tr></table>
+  <tr><td>transférer la polarisation</td><td>INEPT : la polarisation du ¹H passe au ¹³C (chapitre {{ch:inept}})</td></tr></table>
   <div class="try"><b>Essaie :</b> choisis ¹³C : ν₀ et l'excès sont divisés par 4. Pour ¹⁵N, γ est négatif : l'état β devient le plus bas et l'aimantation est opposée au champ.</div>
 </div>`,
   init(root) {

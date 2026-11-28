@@ -66,9 +66,9 @@ export default {
   <h3>Une formule trigonométrique devenue visible</h3>
   <p>La somme de deux rotations de fréquences voisines se factorise :</p>
   <div class="eq" data-tex="\tfrac12\,e^{i2\pi(\nu+J/2)t}+\tfrac12\,e^{i2\pi(\nu-J/2)t}=e^{i2\pi\nu t}\cos(\pi J t)"></div>
-  <p>Le FID est une oscillation à ν modulée par l'enveloppe <b>cos(πJt)</b> (pointillés) : des <b>battements</b>. La transformée de Fourier (chapitre 4) transforme ces deux rotations en deux raies : un <b>doublet</b> séparé de J, centré sur ν.</p>
+  <p>Le FID est une oscillation à ν modulée par l'enveloppe <b>cos(πJt)</b> (pointillés) : des <b>battements</b>. La transformée de Fourier (chapitre {{ch:fourier}}) transforme ces deux rotations en deux raies : un <b>doublet</b> séparé de J, centré sur ν.</p>
   <h3>En phase et antiphase</h3>
-  <p>À t = 1/(2J), les deux composantes sont exactement opposées : l'aimantation nette est nulle, mais l'information n'est pas perdue. C'est un état <b>antiphase</b>, que les opérateurs produits notent 2I<sub>y</sub>S<sub>z</sub> (chapitre 9). Il peut être transféré au spin S : c'est la base de COSY, INEPT et HSQC.</p>
+  <p>À t = 1/(2J), les deux composantes sont exactement opposées : l'aimantation nette est nulle, mais l'information n'est pas perdue. C'est un état <b>antiphase</b>, que les opérateurs produits notent 2I<sub>y</sub>S<sub>z</sub> (chapitre {{ch:operateurs}}). Il peut être transféré au spin S : c'est la base de COSY, INEPT et HSQC.</p>
   <div class="eq" data-tex="\hat I_x \xrightarrow{\;\pi J t\,2\hat I_z\hat S_z\;} \hat I_x\cos(\pi J t)+2\hat I_y\hat S_z\sin(\pi J t)"></div>
   <div class="try"><b>Essaie :</b> mets ν = 0 et clique « t = 1/(2J) » : les deux composantes pointent dans des directions opposées et M<sub>x</sub> = 0. Puis mets J = 0 : plus de battements, une seule raie.</div>
 </div>`,

@@ -107,7 +107,7 @@ export default {
   <tr><td>NOESY</td><td>stockage en z, relaxation croisée σ</td><td>¹H proches dans l'espace (&lt; 5 Å)</td></tr>
   <tr><td>HSQC</td><td>INEPT aller-retour ¹H ⇄ ¹³C</td><td>¹H porté par ce ¹³C</td></tr></table>
   <h3>Le signe des fréquences en F₁</h3>
-  <p>Une modulation cos(2πνt₁) ne distingue pas +ν de −ν (même problème qu'au chapitre 3 avec un seul canal). La méthode <b>States</b> enregistre un second FID avec la phase de l'impulsion précédant t₁ décalée de 90° (modulation en sinus) et reconstruit e<sup>i2πνt₁</sup>. Bruker : <i>FnMODE = States-TPPI</i> ou <i>Echo-Antiecho</i>.</p>
+  <p>Une modulation cos(2πνt₁) ne distingue pas +ν de −ν (même problème qu'au chapitre {{ch:fid}} avec un seul canal). La méthode <b>States</b> enregistre un second FID avec la phase de l'impulsion précédant t₁ décalée de 90° (modulation en sinus) et reconstruit e<sup>i2πνt₁</sup>. Bruker : <i>FnMODE = States-TPPI</i> ou <i>Echo-Antiecho</i>.</p>
   <div class="try"><b>Essaie :</b> mets le transfert à 0 : les pics croisés disparaissent et l'interférogramme de Hₐ devient un cosinus pur à ν<sub>a</sub>. Augmente-le : un second cosinus s'ajoute, à la fréquence de Hₓ.</div>
 </div>`,
   init(root) {

@@ -1,0 +1,232 @@
+import { $, C, H, nf, nt, col, tex, sphere, dragView, plot, slider } from '../core.js';
+import { run, computeFID, spectrum, referenceSequence, observables, metric, BASIS, IDX, FRAME_STRIDE, DEFAULT_PARAMS } from '../engine2.js';
+
+// ---------------------------------------------------------------------
+//  Constructeur à deux spins ¹H (I) – ¹³C (S) : matrice densité 4×4 exacte
+// ---------------------------------------------------------------------
+const PH = { 0: 'x', 90: 'y', 180: '−x', 270: '−y' };
+const phn = p => PH[((p % 360) + 360) % 360] ?? p + '°';
+const pul = (ch, a, ph = 0, phS = 0) => ({ type: 'pulse', I: ch !== 'S' ? { angle: a, phase: ph } : null, S: ch !== 'I' ? { angle: a, phase: ch === 'IS' ? phS : ph } : null });
+const del = ms => ({ type: 'delay', ms });
+const grd = a => ({ type: 'grad', area: a });
+const acq = (obs, dec) => ({ type: 'acq', obs, dec, phase: 0 });
+const q = J => +(250 / J).toFixed(3);
+const PRESETS = {
+  'INEPT': J => [pul('I', 90, 0), del(q(J)), pul('IS', 180, 0, 0), del(q(J)), pul('IS', 90, 90, 0), acq('S', false)],
+  'INEPT refocalisé (découplé)': J => [pul('I', 90, 0), del(q(J)), pul('IS', 180, 0, 0), del(q(J)), pul('IS', 90, 90, 0), del(q(J)), pul('IS', 180, 0, 0), del(q(J)), acq('S', true)],
+  '90° directe sur ¹³C': () => [pul('S', 90, 0), acq('S', false)],
+  'INEPT puis retour (type HSQC, t₁ = 0)': J => [pul('I', 90, 0), del(q(J)), pul('IS', 180, 0, 0), del(q(J)), pul('IS', 90, 90, 0), pul('IS', 90, 0, 0), del(q(J)), pul('IS', 180, 0, 0), del(q(J)), acq('I', true)],
+  'Filtre ¹³C par gradients': J => [pul('I', 90, 0), del(q(J)), pul('IS', 180, 0, 0), del(q(J)), pul('IS', 90, 90, 0), grd(1), pul('IS', 90, 0, 0), del(q(J)), pul('IS', 180, 0, 0), del(q(J)), acq('I', true)],
+};
+const s = {
+  p: { ...DEFAULT_PARAMS, mode: 'hetero', nucS: '13C', nuI: 30, nuS: -20, J: 140, inhom: 1, T1I: 2, T2I: 0.3, T1S: 3, T2S: 0.5, ds: 0 },
+  blocks: null, sel: -1, fi: 0, play: false,
+};
+s.blocks = PRESETS.INEPT(140);
+let R, res = null, spec = null, ref = 1;
+
+const TERM = l => l.replace(/^2/, '2').replace(/I([xyz])/g, '\\hat I_$1').replace(/S([xyz])/g, '\\hat S_$1');
+function poTex(c, thr = 0.02) {
+  const t = BASIS.map((b, j) => [b, c[j]]).filter(([, v]) => Math.abs(v) > thr).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  if (!t.length) return '0';
+  return t.map(([b, v], k) => `${v < 0 ? '-' : k ? '+' : ''}${nf(Math.abs(v))}\\,${TERM(b.label)}`).join('');
+}
+function label(e) {
+  if (e.type === 'pulse') {
+    const a = e.I || e.S, ch = e.I && e.S ? 'H+C' : e.I ? 'H' : 'C';
+    return `${Math.round(a.angle)}°${phn(a.phase)}${e.I && e.S && e.I.phase !== e.S.phase ? '/' + phn(e.S.phase) : ''} ${ch}`;
+  }
+  if (e.type === 'delay') return `τ ${nt(+e.ms)} ms`;
+  if (e.type === 'grad') return `G ${nt(+e.area, 1)}`;
+  return `acq ${e.obs === 'S' ? 'C' : 'H'}${e.dec ? ' (déc.)' : ''}`;
+}
+function simulate() {
+  const seq = { events: s.blocks };
+  res = run(seq, s.p, { record: true });
+  spec = null;
+  if (res.acqIdx >= 0) {
+    const a = s.blocks[res.acqIdx];
+    spec = spectrum(computeFID(res.ens, s.p, a, 512), 0, 2);
+    const rr = run(referenceSequence(s.p, a), s.p);
+    const sr = spectrum(computeFID(rr.ens, s.p, a, 512), 0, 2);
+    ref = Math.max(...sr.re.map((v, k) => Math.hypot(v, sr.im[k]))) || 1;
+  }
+  s.fi = Math.min(s.fi, res.frames.length - 1);
+}
+function vec(f, sp, c) { const b = (sp * 2 + c) * FRAME_STRIDE; return [f.v[b], f.v[b + 1], f.v[b + 2]]; }
+function draw() {
+  const c = C(), f = res.frames[Math.min(s.fi, res.frames.length - 1)], e = s.blocks[f.ev];
+  [0, 1].forEach(sp => {
+    const a = vec(f, sp, 0), b = vec(f, sp, 1), net = a.map((v, k) => (v + b[k]) / 2);
+    const p = e && e.type === 'pulse' && f.frac < 1 ? (sp === 0 ? e.I : e.S) : null;
+    sphere($(sp ? '#u_c' : '#u_h', R), [{ v: net, color: c.m, w: 4.5 }, { v: a, color: c.a, w: 2.6 }, { v: b, color: c.b, w: 2.6 }], { b1: p ? p.phase : null });
+  });
+  const done = res.acqIdx >= 0 && f.ev === res.acqIdx;
+  if (spec) {
+    const pts = []; for (let k = 0; k < spec.f.length; k += 2) pts.push([spec.f[k], spec.re[k] / ref]);
+    plot($('#u_s', R), [{ pts: done ? pts : [], color: c.acc, w: 2 }], { xmin: spec.f[0], xmax: spec.f[spec.f.length - 1], rev: true, ymin: -1.2, ymax: 4.4, title: `spectre ${s.blocks[res.acqIdx].obs === 'S' ? '¹³C' : '¹H'} (1 = 90° directe)`, xlabel: '← Hz' });
+  } else plot($('#u_s', R), [], { xmin: 0, xmax: 1, ymin: 0, ymax: 1, title: 'pas d\'acquisition' });
+  R.querySelectorAll('#u_tl .blk').forEach(el => { const i = +el.dataset.i; el.classList.toggle('cur', i === f.ev); el.classList.toggle('sel', i === s.sel); });
+  R.querySelectorAll('#u_log li').forEach(el => el.classList.toggle('cur', +el.dataset.i === f.ev));
+  const st = f.ev < 0 ? res.before[0] : (res.after[f.ev] || res.before[f.ev]);
+  tex($('#u_l', R), String.raw`${f.ev < 0 ? '\\text{équilibre}' : '\\text{après }' + (f.ev + 1)}:\quad\sigma=${st ? poTex(st.c) : '0'}`);
+}
+function verdict() {
+  if (res.acqIdx < 0) return 'Ajoute une <b>acquisition</b>.';
+  const a = s.blocks[res.acqIdx], st = res.after[res.acqIdx], o = observables(st.c, res.d, a)[0], m = metric(st.c, res.d, a);
+  const who = a.obs === 'S' ? '¹³C' : '¹H';
+  const rI = run({ events: s.blocks }, s.p, { source: 'I' }), oI = observables(rI.after[res.acqIdx].c, res.d, a)[0];
+  const fromH = (a.dec ? oI.inPhase : Math.hypot(oI.inPhase, oI.anti));
+  let t = `Signal ${who} : <b>${nt(m)}</b> × une 90° directe sur ${who}`;
+  t += a.dec ? ` (en phase : ${nt(o.inPhase)}, antiphase perdue sous découplage : ${nt(o.anti)}).` : ` (en phase ${nt(o.inPhase)}, antiphase ${nt(o.anti)}).`;
+  if (a.obs === 'S' && m > 0.05) t += ` Part venue du ¹H par transfert : <b>${Math.round(100 * Math.min(1, fromH / Math.max(m, 1e-9)))} %</b>.`;
+  if (m < 0.05) {
+    const c = st.c;
+    const z = Math.hypot(c[IDX.Iz], c[IDX.Sz] / 0.25), mq = Math.hypot(c[5 * 0 + 4], c[5], c[8], c[9]);
+    if (o.anti > 0.1 && a.dec) t += ' Le signal est <b>antiphase</b> : le découplage l\'annule. Ajoute un écho de refocalisation de 1/(2J).';
+    else if (mq > 0.1 || Math.abs(c[IDX.IzSz]) > 0.1) t += ' L\'état est <b>non observable</b> (ordre à deux spins ou multiples quanta) : une impulsion supplémentaire peut le reconvertir.';
+    else if (z > 0.2) t += ' L\'aimantation est le long de <b>z</b> : il manque une impulsion de lecture.';
+    else t += ' L\'aimantation a été perdue (déphasage par gradient, relaxation, ou transverse sur l\'autre noyau).';
+  }
+  return t;
+}
+function renderTL() {
+  $('#u_tl', R).innerHTML = s.blocks.map((b, i) => `<span class="blk" data-i="${i}" role="button" tabindex="0">${label(b)}<span class="x" data-del="${i}" aria-label="supprimer">✕</span></span>`).join('') || '<span class="empty">Ajoute des blocs.</span>';
+  renderEd();
+}
+function seg(id, opts, cur, cb) {
+  const el = $(id, R);
+  el.innerHTML = opts.map(([v, l]) => `<button data-v="${v}"${String(v) === String(cur) ? ' class="sel"' : ''}>${l}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('[data-v]'); if (b) cb(b.dataset.v); };
+}
+function renderEd() {
+  const e = s.blocks[s.sel], el = $('#u_ed', R);
+  if (!e) { el.innerHTML = '<p class="note">Touche un bloc pour le régler.</p>'; return; }
+  if (e.type === 'pulse') {
+    const ch = e.I && e.S ? 'IS' : e.I ? 'I' : 'S', a = (e.I || e.S).angle;
+    el.innerHTML = `<div class="seg" id="u_ech"></div><div class="sl"><label for="u_ea">angle</label><input id="u_ea" type="range" min="0" max="360" step="1" value="${a}"><output id="u_eao">${Math.round(a)}°</output></div><div class="seg" id="u_ep1"></div><div class="seg" id="u_ep2" style="margin-top:6px"></div>`;
+    seg('#u_ech', [['I', '¹H'], ['S', '¹³C'], ['IS', '¹H + ¹³C']], ch, v => {
+      const ang = (e.I || e.S).angle, p1 = (e.I || e.S).phase;
+      e.I = v.includes('I') ? { angle: ang, phase: e.I ? e.I.phase : p1 } : null;
+      e.S = v.includes('S') ? { angle: ang, phase: e.S ? e.S.phase : p1 } : null;
+      renderTL(); upd();
+    });
+    $('#u_ea', R).oninput = ev => { const v = +ev.target.value; if (e.I) e.I.angle = v; if (e.S) e.S.angle = v; $('#u_eao', R).textContent = v + '°'; upd(); };
+    if (e.I) seg('#u_ep1', [0, 90, 180, 270].map(p => [p, '¹H ' + phn(p)]), e.I.phase, v => { e.I.phase = +v; renderEd(); upd(); });
+    if (e.S) seg('#u_ep2', [0, 90, 180, 270].map(p => [p, '¹³C ' + phn(p)]), e.S.phase, v => { e.S.phase = +v; renderEd(); upd(); });
+  } else if (e.type === 'delay') {
+    el.innerHTML = `<div class="sl"><label for="u_ed">durée</label><input id="u_ed" type="range" min="0" max="8" step="0.01" value="${e.ms}"><output id="u_edo">${nt(+e.ms)} ms</output></div>
+      <div class="btns"><button data-j="4">1/(4J)</button><button data-j="2">1/(2J)</button><button data-j="1">1/J</button></div>`;
+    const set = v => { e.ms = v; $('#u_ed', R).value = v; $('#u_edo', R).textContent = nt(v) + ' ms'; upd(); };
+    $('#u_ed', R).oninput = ev => set(+ev.target.value);
+    el.querySelectorAll('[data-j]').forEach(b => { b.onclick = () => set(+(1000 / (s.p.J * +b.dataset.j)).toFixed(3)); });
+  } else if (e.type === 'grad') {
+    el.innerHTML = `<div class="sl"><label for="u_eg">aire</label><input id="u_eg" type="range" min="-2" max="2" step="0.05" value="${e.area}"><output id="u_ego">${nt(+e.area)}</output></div>`;
+    $('#u_eg', R).oninput = ev => { e.area = +ev.target.value; $('#u_ego', R).textContent = nt(e.area); upd(); };
+  } else {
+    el.innerHTML = `<div class="seg" id="u_eo"></div><div class="seg" id="u_edc" style="margin-top:6px"></div>`;
+    seg('#u_eo', [['I', 'détecter ¹H'], ['S', 'détecter ¹³C']], e.obs, v => { e.obs = v; renderTL(); upd(); });
+    seg('#u_edc', [['0', 'sans découplage'], ['1', 'avec découplage']], e.dec ? 1 : 0, v => { e.dec = v === '1'; renderTL(); upd(); });
+  }
+}
+function upd(reset = false) {
+  simulate();
+  if (reset) s.fi = 0; else s.fi = res.frames.length - 1;
+  R.querySelectorAll('#u_tl .blk').forEach((el, i) => { el.firstChild.textContent = label(s.blocks[i]); });
+  $('#u_log', R).innerHTML = s.blocks.map((b, i) => {
+    const a = res.after[i], bb = res.before[i];
+    if (!bb) return `<li data-i="${i}"><b>${label(b)}</b> — ignoré (après l'acquisition)</li>`;
+    return `<li data-i="${i}"><b>${label(b)}</b> → <span class="im" data-t="${poTex((a || bb).c)}"></span></li>`;
+  }).join('');
+  R.querySelectorAll('#u_log [data-t]').forEach(el => tex(el, '\\sigma=' + el.dataset.t, false));
+  $('#u_v', R).innerHTML = verdict();
+  draw();
+}
+const btn = () => { $('#u_an', R).textContent = s.play ? '⏸ Pause' : '▶ Jouer la séquence'; };
+
+export default {
+  id: 'sequence2', nav: 'Concevoir : ¹H–¹³C',
+  html: String.raw`
+<div class="viz">
+  <div class="row2">
+    <div><canvas id="u_h" class="sq"></canvas><p class="cap"><b>¹H</b> (I) : composantes selon l'état du ¹³C</p></div>
+    <div><canvas id="u_c" class="sq"></canvas><p class="cap"><b>¹³C</b> (S) : même échelle que ¹H</p></div>
+  </div>
+  <canvas id="u_s" style="height:120px;margin-top:4px"></canvas>
+  <div class="live" id="u_l"></div>
+  <div class="ctrl">
+    <div class="pal" id="u_pal">
+      <button class="p90" data-a="I,90">90° ¹H</button><button class="p180" data-a="I,180">180° ¹H</button>
+      <button class="p90" data-a="S,90">90° ¹³C</button><button class="p180" data-a="S,180">180° ¹³C</button>
+      <button class="p90" data-a="IS,90">90° ¹H+¹³C</button><button class="p180" data-a="IS,180">180° ¹H+¹³C</button>
+      <button class="pd" data-a="d">délai</button><button class="pd" data-a="g">gradient</button><button class="pa" data-a="acq">acquisition</button>
+    </div>
+    <div class="tl" id="u_tl"></div>
+    <div id="u_ed"></div>
+    <div class="btns"><button class="pri" id="u_an">▶ Jouer la séquence</button><select id="u_pre" aria-label="séquences types"><option value="">Séquences types…</option></select></div>
+    <details><summary>Paramètres du système ¹H–¹³C</summary>
+      <div class="ctrl">
+        <div class="sl"><label for="u_J">J (¹H–¹³C)</label><input id="u_J" type="range" min="100" max="220" step="1"><output id="u_Jo"></output></div>
+        <div class="sl"><label for="u_T2I">T₂ (¹H)</label><input id="u_T2I" type="range" min="0.02" max="2" step="0.01"><output id="u_T2Io"></output></div>
+        <div class="sl"><label for="u_T2S">T₂ (¹³C)</label><input id="u_T2S" type="range" min="0.02" max="2" step="0.01"><output id="u_T2So"></output></div>
+      </div>
+    </details>
+  </div>
+</div>
+<div class="txt">
+  <h2>Concevoir une séquence hétéronucléaire</h2>
+  <p>Ici, le système est un couple <b>¹H–¹³C</b> lié par un couplage J (un groupe CH). Le calcul est exact : matrice densité 4×4, impulsions sur l'un, l'autre ou les deux canaux, délais avec déplacements chimiques, couplage et relaxation, gradients sur 64 tranches de l'échantillon.</p>
+  <p>Chaque sphère montre l'aimantation d'un noyau et ses deux composantes selon l'état du partenaire (bleu : α, rouge : β), exactement comme aux chapitres {{ch:couplage}} et {{ch:inept}}. L'équation vivante donne la matrice densité en <b>opérateurs produits</b> (chapitre {{ch:operateurs}}) après le bloc en cours.</p>
+  <p id="u_v" class="try"></p>
+  <h3>Bloc par bloc, en opérateurs produits</h3>
+  <ol class="log" id="u_log"></ol>
+  <h3>Défis</h3>
+  <ul>
+    <li><b>Battre la 90° directe</b> : obtenir un signal ¹³C supérieur à 1 (l'INEPT donne ≈ 4).</li>
+    <li><b>Découpler sans tout perdre</b> : partir de l'INEPT, cocher le découplage (le signal s'effondre : antiphase), puis ajouter ce qu'il faut pour revenir en phase.</li>
+    <li><b>Aller-retour</b> : transférer ¹H → ¹³C puis ¹³C → ¹H et détecter le ¹H découplé : c'est le cœur de la HSQC.</li>
+    <li><b>Délais faux</b> : garder l'INEPT et passer J à 200 Hz sans changer les délais : quelle fraction du transfert reste-t-il ? Compare à sin(2πJτ).</li>
+    <li><b>Gradient piège</b> : dans « Filtre ¹³C par gradients », le gradient détruit-il le signal ? Pourquoi (quel terme est présent à ce moment-là) ?</li>
+  </ul>
+  <p class="note">Notation : I = ¹H, S = ¹³C. À l'équilibre σ = I<sub>z</sub> + 0,25 S<sub>z</sub>. Offsets ¹H 30 Hz, ¹³C −20 Hz. Délais en ms, valeurs réelles (J = 140 Hz → 1/(4J) = 1,79 ms).</p>
+</div>`,
+  init(root) {
+    R = root;
+    const pre = $('#u_pre', R);
+    pre.innerHTML += Object.keys(PRESETS).map(k => `<option>${k}</option>`).join('');
+    pre.onchange = () => { if (!pre.value) return; s.blocks = PRESETS[pre.value](s.p.J); s.sel = -1; pre.value = ''; renderTL(); upd(true); s.play = true; btn(); };
+    $('#u_pal', R).onclick = e => {
+      const t = e.target.closest('[data-a]'); if (!t) return;
+      const v = t.dataset.a, ai = s.blocks.findIndex(b => b.type === 'acq');
+      if (v === 'acq') { if (ai < 0) s.blocks.push(acq('S', false)); s.sel = s.blocks.length - 1; }
+      else {
+        const b = v === 'd' ? del(q(s.p.J)) : v === 'g' ? grd(1) : pul(v.split(',')[0], +v.split(',')[1]);
+        s.blocks.splice(ai >= 0 ? ai : s.blocks.length, 0, b); s.sel = s.blocks.indexOf(b);
+      }
+      renderTL(); upd();
+    };
+    $('#u_tl', R).onclick = e => {
+      const d = e.target.closest('[data-del]');
+      if (d) { s.blocks.splice(+d.dataset.del, 1); s.sel = -1; renderTL(); upd(); return; }
+      const b = e.target.closest('.blk'); if (!b) return;
+      s.sel = +b.dataset.i; renderEd();
+      let k = res.frames.findIndex(f => f.ev === s.sel); if (k < 0) k = res.frames.length - 1;
+      s.fi = Math.max(0, k - 1); s.play = true; btn(); draw();
+    };
+    $('#u_an', R).onclick = () => { s.play = !s.play; if (s.play && s.fi >= res.frames.length - 1) s.fi = 0; btn(); };
+    slider(R, 'u_J', s.p, 'J', v => Math.round(v) + ' Hz', () => upd());
+    slider(R, 'u_T2I', s.p, 'T2I', v => nt(v) + ' s', () => upd());
+    slider(R, 'u_T2S', s.p, 'T2S', v => nt(v) + ' s', () => upd());
+    [$('#u_h', R), $('#u_c', R)].forEach(cv => dragView(cv, () => res && draw()));
+    renderTL();
+    simulate(); s.fi = 0;
+    this._first = true;
+  },
+  draw() { if (this._first) { this._first = false; upd(true); } else draw(); },
+  tick(dt) {
+    if (!s.play || !res) return;
+    s.fi = Math.min(res.frames.length - 1, s.fi + Math.max(1, Math.round(dt * 60)));
+    if (s.fi >= res.frames.length - 1) { s.play = false; btn(); }
+    draw();
+  },
+};

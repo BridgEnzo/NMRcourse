@@ -184,7 +184,7 @@ function update(resetFrame = true) {
 const btn = () => { $('#q_an', R).textContent = s.play ? '⏸ Pause' : '▶ Jouer la séquence'; };
 
 export default {
-  id: 'sequence', nav: 'Construire une séquence',
+  id: 'sequence', nav: 'Concevoir : un spin',
   html: String.raw`
 <div class="viz">
   <canvas id="q_s" style="aspect-ratio:1.5/1"></canvas><p class="cap">violet : aimantation nette · couleurs : isochromats (oriente la sphère au doigt)</p>
@@ -212,7 +212,7 @@ export default {
 </div>
 <div class="txt">
   <h2>Construire sa séquence, et voir ce qu'elle fait</h2>
-  <p>Assemble des blocs : impulsions, délais, acquisition. Chaque bloc est une des opérations des chapitres précédents. Pendant la lecture, l'équation sous le dessin est celle du bloc en cours, avec ses vraies valeurs : la <b>matrice de rotation</b> pour une impulsion (chapitre 2), la <b>précession et la relaxation</b> pour un délai (chapitres 3 et 5), la <b>transformée de Fourier</b> pour l'acquisition (chapitre 4).</p>
+  <p>Assemble des blocs : impulsions, délais, acquisition. Chaque bloc est une des opérations des chapitres précédents. Pendant la lecture, l'équation sous le dessin est celle du bloc en cours, avec ses vraies valeurs : la <b>matrice de rotation</b> pour une impulsion (chapitre {{ch:impulsion}}), la <b>précession et la relaxation</b> pour un délai (chapitres {{ch:fid}} et {{ch:relaxation}}), la <b>transformée de Fourier</b> pour l'acquisition (chapitre {{ch:fourier}}).</p>
   <p id="q_v" class="try"></p>
   <h3>Ce que fait ta séquence, bloc par bloc</h3>
   <ol class="log" id="q_log"></ol>

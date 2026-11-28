@@ -2,22 +2,26 @@
 
 Une application web pour **comprendre la RMN par l'image**, pensée pour des étudiants de master : chaque équation est reliée au dessin qu'elle décrit. On bouge un curseur, les nombres changent dans la formule et le dessin bouge en même temps. Les couleurs sont les mêmes partout : x en rouge, y en vert, z en bleu.
 
-## Les 12 chapitres
+## Les 16 chapitres
 
 | # | Chapitre | Ce qu'on voit et manipule |
 |---|---|---|
-| 1 | Spin & Zeeman | niveaux d'énergie en fonction de B₀, loi de Boltzmann, excès de population, ν₀ = γB₀/2π pour ¹H, ¹³C, ¹⁵N, ¹⁹F, ³¹P |
+| 1 | Spin & Zeeman | niveaux d'énergie selon B₀, loi de Boltzmann, excès de population, ν₀ = γB₀/2π |
 | 2 | Impulsion | rotation θ = 2πν₁t_p, cos θ et sin θ sur le cercle, matrice de rotation chiffrée, calibration de p1 |
-| 3 | Précession & FID | un cercle qui tourne projeté en Mₓ(t) = cos et Mᵧ(t) = sin, enveloppe T₂, Euler, détection en quadrature |
-| 4 | Transformée de Fourier | « enroulement » de s(t)e^(−i2πft), aire sous cos·cos, construction du spectre, lorentzienne et largeur 1/(πT₂) |
-| 5 | Relaxation & Bloch | équations de Bloch, spirale de retour à l'équilibre, inversion-récupération, annulation à T₁ ln 2 |
-| 6 | Écho de spin | isochromats en éventail, retournement par la 180°, écho à 2τ, T₂ contre T₂*, tableau de ce qui est refocalisé |
-| 7 | Couplage J | composantes α/β, battements cos(πJt), doublet, passage en phase → antiphase |
-| 8 | Matrice densité | populations et cohérences d'un spin ½, phaseurs complexes, Tr(σI), ordre de cohérence |
-| 9 | Opérateurs produits | le couplage comme rotation dans le plan (Iₓ, 2IᵧS_z), lien avec les vecteurs α/β et le spectre |
-| 10 | INEPT | la séquence étape par étape sur ¹H et ¹³C, règle d'opérateur produit à chaque étape, gain (γH/γC)·sin(2πJτ) |
-| 11 | RMN 2D | FID incrémentés, interférogramme en cosinus, carte 2D, pics diagonaux et croisés, COSY/NOESY/HSQC |
-| 12 | Construire une séquence | assemblage de blocs (impulsions, délais, acquisition) : équation du bloc en cours, sphère avec isochromats, FID, spectre, explication bloc par bloc et diagnostic |
+| 3 | Précession & FID | un cercle qui tourne projeté en Mₓ(t) = cos et Mᵧ(t) = sin, enveloppe T₂, Euler |
+| 4 | Transformée de Fourier | « enroulement » de s(t)e^(−i2πft), aire sous cos·cos, construction du spectre, lorentzienne |
+| 5 | Déplacement chimique | ppm contre Hz selon le spectromètre, J constant en Hz, couplage fort et effet de toit (AB) |
+| 6 | Relaxation & Bloch | équations de Bloch, spirale de retour, inversion-récupération, annulation à T₁ ln 2 |
+| 7 | Écho de spin | isochromats en éventail, retournement, écho à 2τ, T₂ contre T₂*, ce qui est refocalisé |
+| 8 | Couplage J | composantes α/β, battements cos(πJt), doublet, en phase → antiphase |
+| 9 | Matrice densité | populations et cohérences, phaseurs complexes, Tr(σI), ordre de cohérence |
+| 10 | Opérateurs produits | le couplage comme rotation dans le plan (Iₓ, 2IᵧS_z), lien vecteurs/spectre |
+| 11 | Cohérences & gradients | diagrammes de chemins, cyclage de phase (somme de phaseurs), hélice des gradients, Σpγ G = 0 |
+| 12 | INEPT | la séquence étape par étape sur ¹H et ¹³C, gain (γH/γC)·sin(2πJτ) |
+| 13 | DEPT | intensité n·sin θ·cos^(n−1) θ des CH, CH₂, CH₃ ; DEPT-45/90/135 |
+| 14 | RMN 2D | FID incrémentés, interférogramme, carte avec pics diagonaux et croisés |
+| 15 | Concevoir : un spin | blocs impulsions/délais/acquisition, isochromats, équation du bloc en cours, diagnostic |
+| 16 | Concevoir : ¹H–¹³C | matrice densité 4×4 exacte, impulsions par canal, gradients, découplage, opérateurs produits à chaque bloc, défis |
 
 ## Utilisation
 
@@ -43,11 +47,13 @@ index.html            page unique
 css/app.css           styles (thème clair et sombre)
 js/app.js             navigation entre chapitres, boucle d'animation
 js/core.js            outils communs : couleurs, KaTeX, sphère de Bloch, graphiques, curseurs
-js/ch/NN-nom.js       un fichier par chapitre : texte (HTML), dessins, équations vivantes
+js/engine2.js         moteur à deux spins (matrice densité 4×4, isochromats, gradients, FID)
+js/ch/*.js            un fichier par chapitre : texte (HTML), dessins, équations vivantes
+tests/                tests physiques du moteur (npm test)
 vendor/katex/         KaTeX (MIT) embarqué : fonctionne hors ligne
 ```
 
-Ajouter un chapitre : créer `js/ch/13-xxx.js` sur le modèle des autres (objet avec `id`, `nav`, `html`, `init`, `draw`, `tick`) et l'ajouter à la liste `CH` de `js/app.js`.
+Ajouter un chapitre : créer `js/ch/xxx.js` sur le modèle des autres (objet avec `id`, `nav`, `html`, `init`, `draw`, `tick`) et l'ajouter à la liste `CH` de `js/app.js`. Dans les textes, `{{ch:id}}` est remplacé par le numéro du chapitre correspondant.
 
 ## Modèle physique et limites
 

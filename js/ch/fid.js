@@ -70,7 +70,7 @@ export default {
 </div>
 <div class="txt">
   <h2>Un cercle qui tourne donne deux sinusoïdes</h2>
-  <p>Après une 90° de phase y (chapitre 2), l'aimantation est couchée sur <span class="x">x</span>. Plus aucune impulsion : elle tourne librement autour de B₀. Dans le référentiel tournant, on ne voit que l'écart à la fréquence de l'émetteur, l'<b>offset ν</b>, qui correspond au déplacement chimique (ν = δ·ν₀·10⁻⁶). L'angle parcouru croît linéairement :</p>
+  <p>Après une 90° de phase y (chapitre {{ch:impulsion}}), l'aimantation est couchée sur <span class="x">x</span>. Plus aucune impulsion : elle tourne librement autour de B₀. Dans le référentiel tournant, on ne voit que l'écart à la fréquence de l'émetteur, l'<b>offset ν</b>, qui correspond au déplacement chimique (ν = δ·ν₀·10⁻⁶). L'angle parcouru croît linéairement :</p>
   <div class="eq" id="f_e1"></div>
   <p>Le cercle est vu <b>de dessus</b>. L'ombre du vecteur sur l'axe <span class="x">x</span> descend et trace M<sub>x</sub>(t) ; son ombre sur l'axe <span class="y">y</span> part vers la droite et trace M<sub>y</sub>(t). Un point qui tourne sur un cercle, projeté sur deux axes, donne un <b>cosinus</b> et un <b>sinus</b> :</p>
   <div class="eq" id="f_e2"></div>
