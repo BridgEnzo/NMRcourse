@@ -2,7 +2,7 @@
 
 Une application web pour **comprendre la RMN par l'image**, pensée pour des étudiants de master : chaque équation est reliée au dessin qu'elle décrit. On bouge un curseur, les nombres changent dans la formule et le dessin bouge en même temps. Les couleurs sont les mêmes partout : x en rouge, y en vert, z en bleu.
 
-## Les 16 chapitres
+## Les 17 chapitres
 
 | # | Chapitre | Ce qu'on voit et manipule |
 |---|---|---|
@@ -22,6 +22,10 @@ Une application web pour **comprendre la RMN par l'image**, pensée pour des ét
 | 14 | RMN 2D | FID incrémentés, interférogramme, carte avec pics diagonaux et croisés |
 | 15 | Concevoir : un spin | blocs impulsions/délais/acquisition, isochromats, équation du bloc en cours, diagnostic |
 | 16 | Concevoir : ¹H–¹³C | matrice densité 4×4 exacte, impulsions par canal, gradients, découplage, opérateurs produits à chaque bloc, défis |
+
+| 17 | Bibliographie | manuels commentés (Levitt, Keeler, Claridge, Ernst–Bodenhausen–Wokaun, Canet en français), cours gratuits, articles fondateurs avec DOI |
+
+Chaque chapitre se termine par ses références (vérifiées : auteurs, revue, volume, pages, DOI), définies dans `js/refs.js`.
 
 ## Utilisation
 
