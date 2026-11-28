@@ -1,0 +1,85 @@
+/* VOICE: carnet de cours de physique, calme et précis
+   IDEA: chaque équation est branchée sur le dessin qui la montre
+   PICTURE: sphère, cercle trigonométrique, signaux, spectre — animés par les mêmes curseurs
+   COLOUR and TYPE: axes x rouge, y vert, z bleu, partout (texte, équations, dessins)
+   LAYOUT: dessin + équation vivante + curseurs ensemble ; explication à côté (ou dessous sur mobile) */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f5f1,#15161a);--card:light-dark(#fff,#1e2026);--ink:light-dark(#1b1d24,#e9e9ee);
+  --mut:light-dark(#646a78,#9aa0ad);--line:light-dark(#e3e1da,#30333b);--acc:light-dark(#4a35c8,#9d8cff);
+  --cx:light-dark(#d2412f,#ff7a66);--ca:light-dark(#1f77b4,#5fb0ff);--cb:light-dark(#c0392b,#ff8a7a);--cy:light-dark(#1f8a4c,#4fd187);--cz:light-dark(#2a63d0,#6fa0ff);--b1:#ee8a00;--m:light-dark(#4a35c8,#b3a6ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:baseline;gap:10px;padding:10px max(3vw,14px) 4px}
+.hrow b{font-size:18px}.hrow span{color:var(--mut);font-size:13px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:6px max(3vw,14px) 10px;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav a{flex:none;text-decoration:none;color:var(--ink);border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 12px;font-size:14px;min-height:36px;display:flex;align-items:center}
+nav a.on{background:var(--acc);border-color:var(--acc);color:#fff}
+nav a.soon{color:var(--mut);border-style:dashed;pointer-events:none}
+main{max-width:1240px;margin:0 auto;padding:14px max(3vw,12px) 60px}
+.chap{display:none;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start}
+.chap.on{display:grid}
+.viz{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;position:sticky;top:96px}
+.viz canvas,.txt canvas{display:block;width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sq{aspect-ratio:1/1}
+.cap{font-size:12.5px;color:var(--mut);text-align:center;margin:2px 0 0}
+.live{margin:8px 0 2px;padding:6px 10px;background:light-dark(#f4f2fb,#24232e);border-radius:10px;overflow-x:auto;font-size:14px;min-height:2.6em}
+.live .katex-display{margin:4px 0}
+.ctrl{display:grid;gap:8px;margin-top:10px}
+.sl{display:grid;grid-template-columns:7.2em minmax(0,1fr) 4.6em;align-items:center;gap:8px;font-size:14px}
+.sl output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;min-height:42px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.sel{outline:2px solid var(--acc)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.txt h2{font-size:clamp(26px,3vw,34px);line-height:1.1;margin:4px 0 12px;text-wrap:balance}
+.txt h3{font-size:18px;margin:22px 0 6px}
+.txt p{margin:8px 0;max-width:66ch}
+.eq{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.x{color:var(--cx);font-weight:600}.y{color:var(--cy);font-weight:600}.z{color:var(--cz);font-weight:600}.o{color:var(--b1);font-weight:600}.mm{color:var(--m);font-weight:600}
+.try{border-left:3px solid var(--acc);padding:6px 12px;background:light-dark(#f4f2fb,#24232e);border-radius:0 10px 10px 0;margin:14px 0}
+.next{display:flex;justify-content:space-between;gap:10px;margin-top:28px}
+.next a{color:var(--acc);font-weight:600;text-decoration:none}
+.soonbox{grid-column:1/-1;background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:16px 18px;color:var(--mut)}
+@media(max-width:860px){
+  .chap.on{display:block}
+  .viz{position:static;padding:8px;margin-bottom:14px}
+  header .hrow span{display:none}
+  .sl{grid-template-columns:6.4em minmax(0,1fr) 4.2em;font-size:13.5px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+.chap{scroll-margin-top:100px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.wide{aspect-ratio:2.2/1}
+.mid{aspect-ratio:1.6/1}
+.im{display:inline-block}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:38px;padding:6px 10px}
+.seg button.sel{background:var(--acc);color:#fff;border-color:var(--acc);outline:none}
+table.t{border-collapse:collapse;margin:10px 0;font-size:14.5px;width:100%}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+table.t th{color:var(--mut);font-weight:500}
+.note{color:var(--mut);font-size:13.5px}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
+.steps button{min-height:38px;padding:4px 10px;font-size:13.5px}
+.steps button.sel{background:var(--acc);color:#fff;border-color:var(--acc);outline:none}
+.stepx{min-height:3.2em;font-size:14.5px;margin:4px 0 0}
+/* constructeur */
+.pal{display:flex;flex-wrap:wrap;gap:6px}
+.pal button{min-height:40px;padding:6px 10px;font-size:14px}
+.pal .p90{border-left:5px solid var(--ink)} .pal .p180{border-left:5px solid var(--mut)} .pal .pd{border-left:5px solid var(--cz)} .pal .pa{border-left:5px solid var(--cy)}
+.tl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;min-height:44px;padding:6px;border:1px dashed var(--line);border-radius:10px}
+.tl .blk{display:flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 8px;font-size:14px;cursor:pointer;min-height:36px}
+.tl .blk.sel{outline:2px solid var(--acc)}
+.tl .blk.cur{background:light-dark(#efeafd,#2c2840)}
+.tl .blk .x{color:var(--mut);font-weight:400;padding-left:4px}
+.tl .empty{color:var(--mut);font-size:13.5px;align-self:center}
+.log{font-size:14px;margin:6px 0;padding-left:18px}
+.log li{margin:3px 0}
+.log li.cur{font-weight:600}
