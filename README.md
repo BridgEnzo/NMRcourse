@@ -12,6 +12,7 @@ Chaque séquence est simulée exactement (matrice densité d'un système de deux
 
 ## Fonctionnalités
 
+- **Mode « Apprendre »** : une étape à la fois, texte simple, sphères de Bloch (une par noyau), FID qui se construit pendant l'acquisition puis spectre.
 - **Bibliothèque** inspirée des programmes Bruker : `zg`, `zg30`, écho de Hahn, `t1ir`, `cpmg` (et CP avec erreur d'impulsion), gradients, `ineptnd`, `ineptrd`, HSQC, `cosyqf`, `cosygpqf`, `noesyph`.
 - **Éditeur de séquences** : impulsions (angle, phase, canal ¹H / X / simultanées), délais en ms ou en fonction de J (`1/(4J)`), gradients, période t₁, acquisition (découplage, phase du récepteur).
 - **Systèmes de spins** : ¹H isolé, deux ¹H couplés (AX), ¹H–X (¹³C, ¹⁵N, ³¹P, ¹⁹F). Offsets, J, T1/T2, NOE (σ), inhomogénéités B₀/B₁, erreur de calibration, scans préalables.

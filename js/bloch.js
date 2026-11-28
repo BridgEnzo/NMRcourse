@@ -9,7 +9,7 @@ export class BlochView {
   constructor(canvas) {
     this.cv = canvas;
     this.az = -0.62; this.el = 0.38;
-    this.opts = { spin: 0, comps: true, iso: false, trail: true, scale: 1 };
+    this.opts = { spin: 0, comps: true, iso: false, trail: true, scale: 1, shadow: false, light: false };
     let drag = null;
     canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, az: this.az, el: this.el }; canvas.setPointerCapture(e.pointerId); });
     canvas.addEventListener('pointermove', e => {
@@ -57,17 +57,17 @@ export class BlochView {
       g.setLineDash([]); g.globalAlpha = 1;
     };
     g.strokeStyle = '#aab3c5'; circle(t => [Math.cos(t), Math.sin(t), 0]);
-    g.strokeStyle = COLORS.grid; circle(t => [Math.cos(t), 0, Math.sin(t)]); circle(t => [0, Math.cos(t), Math.sin(t)]);
+    if (!this.opts.light) { g.strokeStyle = COLORS.grid; circle(t => [Math.cos(t), 0, Math.sin(t)]); circle(t => [0, Math.cos(t), Math.sin(t)]); }
 
     // axes
-    const axes = [[[1.2, 0, 0], 'x'], [[0, 1.2, 0], 'y'], [[0, 0, 1.2], 'z (B₀)'], [[-1.2, 0, 0], ''], [[0, -1.2, 0], ''], [[0, 0, -1.2], '']];
+    const axes = [[[1.2, 0, 0], 'x'], [[0, 1.2, 0], 'y'], [[0, 0, 1.2], 'z (B₀)'], [[-1.2, 0, 0], ''], [[0, -1.2, 0], this.opts.light ? '−y' : ''], [[0, 0, -1.2], '']];
     g.font = '13px system-ui, sans-serif'; g.fillStyle = '#4a5468';
     const o = this.proj([0, 0, 0]);
     for (const [p, lab] of axes) {
       const q = this.proj(p);
       g.strokeStyle = '#8f99ad'; g.lineWidth = 1; g.setLineDash(lab ? [] : [2, 3]);
       g.beginPath(); g.moveTo(o[0], o[1]); g.lineTo(q[0], q[1]); g.stroke(); g.setLineDash([]);
-      if (lab) g.fillText(lab, q[0] + 4, q[1] + (lab === 'x' ? 12 : -4));
+      if (lab) g.fillText(lab, q[0] + (lab === '−y' ? -18 : 4), q[1] + (lab === 'x' ? 12 : -4));
     }
 
     // axe de rotation B1
@@ -98,7 +98,14 @@ export class BlochView {
     }
     if (this.opts.comps) { this.arrow(g, get(0, -1), COLORS.a, 2.5, 0.95); this.arrow(g, get(1, -1), COLORS.b, 2.5, 0.95); }
     const n0 = get(0, -1), n1 = get(1, -1);
-    this.arrow(g, n0.map((x, i) => (x + n1[i]) / 2), COLORS.net, 4, 1);
+    const net = n0.map((x, i) => (x + n1[i]) / 2);
+    if (this.opts.shadow && Math.hypot(net[0], net[1]) > 0.03) {
+      const tip = this.proj(net), sh = this.proj([net[0], net[1], 0]);
+      g.strokeStyle = COLORS.net; g.globalAlpha = 0.45; g.setLineDash([3, 3]); g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(tip[0], tip[1]); g.lineTo(sh[0], sh[1]); g.moveTo(o[0], o[1]); g.lineTo(sh[0], sh[1]); g.stroke();
+      g.setLineDash([]); g.globalAlpha = 1;
+    }
+    this.arrow(g, net, COLORS.net, this.opts.light ? 5 : 4, 1);
   }
 
   arrow(g, v, color, width, alpha) {

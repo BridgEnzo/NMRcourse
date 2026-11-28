@@ -345,3 +345,61 @@ ${warns.map(w => `<p class="warn">⚠ ${w}</p>`).join('')}
 <ul class="facts">${facts.map(f => `<li>${f}</li>`).join('')}</ul>
 ${tips.map(t => `<p class="tip">💡 ${t}</p>`).join('')}`;
 }
+
+// ---------------------------------------------------------------------
+//  Légende courte, en langage simple (mode « Apprendre »)
+// ---------------------------------------------------------------------
+export function autoCaption(seq, params, res, i) {
+  const d = res.d, n = spinNames(params), evs = seq.events;
+  if (i < 0) return `<b>Départ : équilibre.</b> L'aimantation de chaque noyau est alignée sur le champ B₀ (axe z). Avance étape par étape avec « Suivant ».`;
+  const e = evs[i];
+  if (!e) return '';
+  const b = res.before[i], a = res.after[i];
+  if (e.type === 'pulse') {
+    const one = (p, who) => {
+      const ang = ((Math.round(p.angle) % 360) + 360) % 360;
+      let what = ang === 90 || ang === 270 ? 'elle bascule d\'un quart de tour (z ↔ plan horizontal)'
+        : ang === 180 ? 'elle est retournée (haut ↔ bas, et demi-tour dans le plan)'
+          : ang === 0 ? 'tour complet : retour au point de départ'
+            : `elle bascule de ${ang}° : une partie reste sur z, l'autre part dans le plan`;
+      return `<b>Impulsion de ${Math.round(p.angle)}° selon ${phaseName(p.phase)} sur ${who}</b> : l'aimantation tourne autour de l'axe orange ; ${what}.`;
+    };
+    const parts = [];
+    if (d.mode === 'homo' && e.I) parts.push(one(e.I, 'les deux protons'));
+    else {
+      if (e.I) parts.push(one(e.I, d.mode === 'hetero' ? n.chI : n.I));
+      if (e.S && d.mode === 'hetero') parts.push(one(e.S, n.chS));
+    }
+    const echo = echoAt(evs, i, params);
+    if (echo) parts.push(`Placée entre deux attentes égales, elle crée un <b>écho</b> : ${echo.lines[0]}.`);
+    return parts.join(' ');
+  }
+  if (e.type === 'delay' || e.type === 't1') {
+    const ms = eventMs(e, i, params, d);
+    const tr = b && (b.perSliceI + b.perSliceS) > 1e-3;
+    let t = `<b>${e.type === 't1' ? 'Évolution t₁' : 'Attente'} ${esc(e.label || '')} (${fmtMs(ms)}).</b> `;
+    if (!tr) {
+      const z0 = b ? b.c[IDX.Iz] : 1, z1 = a ? a.c[IDX.Iz] : 1;
+      t += Math.abs(z1 - z0) > 0.01 ? 'Rien ne tourne : l\'aimantation, le long de z, revient lentement vers l\'équilibre (relaxation T1).' : 'L\'aimantation est le long de z : rien ne bouge.';
+      return t;
+    }
+    t += 'Aucune impulsion : l\'aimantation tourne autour de z à sa fréquence propre';
+    if (d.hasS && d.J) t += ', ses deux composantes (bleue/rouge) s\'écartent à cause du couplage J';
+    if (+params.inhom > 5) t += ', les régions de l\'échantillon se dispersent en éventail';
+    t += ', et elle raccourcit par relaxation.';
+    const ctx = echoContext(evs, i, params);
+    if (ctx) t += ` C'est la ${ctx.role} d'un <b>écho</b> : ${ctx.echo.lines[0]}.`;
+    return t;
+  }
+  if (e.type === 'grad') return `<b>Gradient de champ.</b> Chaque tranche de l'échantillon tourne d'un angle différent : l'aimantation transverse s'enroule en hélice et sa somme s'annule. Un second gradient bien choisi peut la dérouler.`;
+  if (e.type === 'acq') {
+    const o = observables(b.c, d, e);
+    const who = o.map(x => x.spin === 'I' ? n.I : n.S).join(' et ');
+    const m = metric(b.c, d, e);
+    let t = `<b>Acquisition (${who}).</b> La bobine enregistre la rotation de l'aimantation dans le plan horizontal : c'est le FID, puis le spectre par transformée de Fourier.`;
+    if (m < 0.05) t += ' <b>Ici il n\'y a presque rien dans le plan horizontal : pas de signal.</b> (Voir « Que fait cette séquence ? » dans Concevoir.)';
+    else if (o.some(x => x.anti > 0.3 && x.anti > x.inPhase) && !e.dec) t += ' Les composantes sont opposées : doublet avec une raie positive et une négative.';
+    return t;
+  }
+  return '';
+}

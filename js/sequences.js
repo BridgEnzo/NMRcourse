@@ -13,7 +13,7 @@ const t1 = (frac = 1, label = 'd0') => ({ type: 't1', frac, label });
 export const PRESETS = [
   {
     id: 'zg', category: '1D de base', name: 'Impulsion-acquisition 90°', bruker: 'zg',
-    params: { mode: 'single', nuI: 40, inhom: 2, T1I: 2, T2I: 0.5 },
+    params: { mode: 'single', nuI: 8, inhom: 1, T1I: 2, T2I: 0.15 },
     events: [dl(2000, 'd1'), pI(90, 0), acq()],
     about: `<p><b>Le point de départ de toute la RMN.</b> À l'équilibre, l'aimantation nette M₀ est alignée sur B₀ (axe z). Une impulsion de 90° autour de x la bascule sur −y ; elle précesse ensuite à la fréquence d'offset ν et décroît (T2*) : c'est le FID, dont la transformée de Fourier donne le spectre.</p>
 <p><b>Bruker :</b> <code>p1</code> = 90° (à la puissance <code>pl1</code>), <code>d1</code> = délai de relaxation, <code>ns</code>/<code>ds</code> = scans / scans fictifs, <code>aq</code> = temps d'acquisition.</p>
@@ -21,7 +21,7 @@ export const PRESETS = [
   },
   {
     id: 'zg30', category: '1D de base', name: 'Impulsion 30° (angle d\'Ernst)', bruker: 'zg30',
-    params: { mode: 'single', nuI: 40, inhom: 2, T1I: 2, T2I: 0.5, ds: 4 },
+    params: { mode: 'single', nuI: 8, inhom: 1, T1I: 2, T2I: 0.15, ds: 4 },
     events: [dl(1000, 'd1'), pI(30, 0), acq()],
     about: `<p>Avec un angle θ &lt; 90°, on ne consomme qu'une partie de l'aimantation longitudinale : cos θ reste en z, sin θ part dans le plan transverse. Quand on répète rapidement (d1 + aq &lt; 5·T1), l'état stationnaire est meilleur qu'avec 90°. L'angle optimal (angle d'Ernst) vérifie cos θ<sub>E</sub> = exp(−T<sub>R</sub>/T1).</p>
 <p><b>Bruker :</b> <code>zg30</code> utilise <code>p1*0.33</code>. Ici <b>DS = 4</b> : la simulation enchaîne 4 scans préalables pour atteindre l'état stationnaire.</p>
@@ -29,7 +29,7 @@ export const PRESETS = [
   },
   {
     id: 'hahn', category: 'Échos & relaxation', name: 'Écho de spin de Hahn', bruker: '(écho 90–τ–180–τ)',
-    params: { mode: 'single', nuI: 30, inhom: 25, T1I: 2, T2I: 0.3 },
+    params: { mode: 'single', nuI: 0, inhom: 20, T1I: 2, T2I: 0.3 },
     events: [pI(90, 0), dl(40, 'd2'), pI(180, 90), dl(40, 'd2'), acq()],
     about: `<p>L'inhomogénéité de B₀ fait précesser chaque région de l'échantillon (isochromat) à une vitesse légèrement différente : les vecteurs s'ouvrent en éventail (déphasage T2*). L'impulsion de 180° retourne l'éventail ; les isochromats rapides « rattrapent » les lents et tout se refocalise à 2τ : c'est l'<b>écho</b>.</p>
 <p>La perte d'amplitude qui reste est la vraie relaxation T2 (irréversible), alors que le déphasage par inhomogénéité est réversible.</p>
@@ -37,7 +37,7 @@ export const PRESETS = [
   },
   {
     id: 't1ir', category: 'Échos & relaxation', name: 'Inversion-récupération (mesure de T1)', bruker: 't1ir',
-    params: { mode: 'single', nuI: 30, inhom: 2, T1I: 1.0, T2I: 0.4 },
+    params: { mode: 'single', nuI: 8, inhom: 1, T1I: 1.0, T2I: 0.15 },
     events: [dl(5000, 'd1'), pI(180, 0), dl(300, 'vd'), pI(90, 0), acq()],
     about: `<p>On inverse M₀ (180°), on laisse relaxer pendant <code>vd</code>, puis on lit Mz par une 90°. Mz(t) = M₀(1 − 2 e<sup>−t/T1</sup>) : le signal est négatif aux temps courts, s'annule à t = T1·ln 2, puis tend vers +M₀.</p>
 <p><b>Bruker :</b> <code>t1ir</code> utilise une liste de délais variables <code>vdlist</code> (expérience pseudo-2D).</p>
@@ -62,7 +62,7 @@ export const PRESETS = [
   },
   {
     id: 'gecho', category: 'Gradients & cohérences', name: 'Gradients autour d\'une 180°', bruker: '(écho de gradient)',
-    params: { mode: 'single', nuI: 30, inhom: 2, T1I: 2, T2I: 0.5 },
+    params: { mode: 'single', nuI: 0, inhom: 1, T1I: 2, T2I: 0.5 },
     events: [pI(90, 0), gr(1, 'gp1'), pI(180, 0), gr(1, 'gp1'), acq()],
     about: `<p>Un gradient « enroule » l'aimantation transverse en hélice le long de l'échantillon : la moyenne s'annule (défocalisation). La 180° change l'ordre de cohérence p = −1 → +1 ; le second gradient, de même signe, déroule alors l'hélice : l'aimantation est refocalisée. Condition générale : Σ pᵢ·γᵢ·Gᵢ = 0.</p>
 <p><b>À essayer :</b> supprime la 180° (signal détruit), ou mets le second gradient à −1, ou à 0,5.</p>`,
@@ -120,3 +120,73 @@ export const PRESETS = [
     about: `<p>Construis ta séquence avec les boutons « + ». L'explication, les opérateurs produits, le spectre et les diagnostics se mettent à jour à chaque modification — même (surtout !) si la séquence n'est pas optimisée.</p>`,
   },
 ];
+
+// ---------------------------------------------------------------------
+//  Mode « Apprendre » : textes simples pour chaque étape
+// ---------------------------------------------------------------------
+const ACQ_TXT = `<b>Acquisition.</b> La flèche tourne dans le plan horizontal à sa fréquence propre et raccourcit peu à peu (relaxation T2). La bobine du spectromètre ne « voit » que cette rotation : elle enregistre une oscillation amortie, le <b>FID</b> (courbe sous la sphère). Sa transformée de Fourier donne le <b>spectre</b> : une raie à la fréquence de rotation.`;
+const D1_TXT = `<b>Attente (d1).</b> L'échantillon est au repos dans le grand champ B₀. Les spins sont très légèrement plus nombreux à pointer dans le sens du champ : leur somme est une petite aimantation (flèche violette) <b>alignée sur z</b>. Elle ne tourne pas et ne donne aucun signal.`;
+
+export const LEARN = {
+  zg: {
+    steps: [
+      D1_TXT,
+      `<b>Impulsion de 90° selon x.</b> On envoie un champ radiofréquence B₁ (axe orange). Dans le référentiel qui tourne avec l'émetteur, B₁ est fixe : l'aimantation tourne autour de lui, d'un quart de tour, et se couche de z vers <b>−y</b>.`,
+      ACQ_TXT,
+    ],
+  },
+  zg30: {
+    steps: [
+      `<b>Attente (d1 = 1 s).</b> On a déjà fait plusieurs scans : l'aimantation n'a pas eu le temps de revenir entièrement. Pendant d1, elle <b>repousse vers z</b> (relaxation T1).`,
+      `<b>Impulsion de 30° seulement.</b> La flèche ne bascule que d'un tiers de quart de tour. La moitié de sa longueur (sin 30°) part dans le plan horizontal et donnera du signal ; l'essentiel (cos 30° = 87 %) reste le long de z, prêt pour le scan suivant. C'est pourquoi on peut répéter vite.`,
+      ACQ_TXT,
+    ],
+  },
+  hahn: {
+    iso: true,
+    steps: [
+      `<b>Impulsion de 90°.</b> L'aimantation est couchée sur −y. Les petites flèches grises représentent des régions de l'échantillon (« isochromats ») : pour l'instant elles sont toutes ensemble.`,
+      `<b>Attente τ.</b> Le champ B₀ n'est pas parfaitement homogène : chaque région tourne à une vitesse un peu différente. Les flèches grises s'étalent en <b>éventail</b> et leur somme (violette) rétrécit. Ce n'est pas une perte définitive : c'est un simple décalage.`,
+      `<b>Impulsion de 180° selon y.</b> L'éventail est retourné comme une crêpe autour de l'axe y. Les flèches qui étaient en avance se retrouvent derrière, et inversement.`,
+      `<b>Seconde attente τ.</b> Chacune continue de tourner à sa propre vitesse… les rapides rattrapent les lentes, et toutes se <b>réalignent</b> au même instant : c'est l'<b>écho de spin</b>. Seule la vraie relaxation T2 a réduit la longueur.`,
+      ACQ_TXT,
+    ],
+  },
+  t1ir: {
+    steps: [
+      D1_TXT,
+      `<b>Impulsion de 180°.</b> L'aimantation est retournée : elle pointe vers <b>−z</b>. Il y a maintenant plus de spins dans le niveau de haute énergie.`,
+      `<b>Attente vd.</b> Le retour à l'équilibre (relaxation T1) commence : la flèche raccourcit, passe par zéro (à t = T1·ln 2) puis repousse vers +z. Elle ne tourne pas : rien n'est encore mesuré.`,
+      `<b>Impulsion de lecture (90°).</b> Ce qui reste le long de z est couché dans le plan horizontal. Si la flèche pointait encore vers le bas, elle arrive sur +y : le signal sera <b>négatif</b>.`,
+      ACQ_TXT + ` En répétant avec différentes valeurs de vd, on trace la remontée et on mesure T1.`,
+    ],
+  },
+  gecho: {
+    iso: true,
+    steps: [
+      `<b>Impulsion de 90°.</b> L'aimantation est couchée sur −y ; les petites flèches (tranches de l'échantillon, du bas vers le haut du tube) sont toutes ensemble.`,
+      `<b>Gradient.</b> Pendant un court instant, le champ varie le long du tube : chaque tranche tourne d'un angle différent. Les flèches s'enroulent en <b>hélice</b> et leur somme devient nulle.`,
+      `<b>Impulsion de 180°.</b> L'hélice est retournée : son sens d'enroulement s'inverse.`,
+      `<b>Même gradient.</b> Il enroule dans le même sens qu'avant… ce qui, après le retournement, <b>déroule</b> l'hélice. Toutes les flèches se réalignent.`,
+      ACQ_TXT,
+    ],
+  },
+  inept: {
+    steps: [
+      `<b>Impulsion de 90° sur le ¹H</b> (sphère de gauche). Son aimantation se couche sur −y. Celle du ¹³C (à droite) est 4 fois plus faible : c'est tout le problème du ¹³C.`,
+      `<b>Attente 1/(4J).</b> Le ¹H est couplé au ¹³C : sa flèche se sépare en <b>deux composantes</b> — bleue quand le ¹³C voisin est « en haut » (α), rouge quand il est « en bas » (β). Elles tournent à des vitesses qui diffèrent de J et s'écartent.`,
+      `<b>180° sur les deux noyaux.</b> Les deux composantes sont retournées <b>et</b> échangent leur couleur (le ¹³C est lui aussi retourné) : l'écart dû au déplacement chimique sera annulé, mais pas celui dû au couplage J.`,
+      `<b>Seconde attente 1/(4J).</b> Les deux composantes finissent exactement <b>opposées</b> sur l'axe x : aimantation nette nulle, mais une information est prête : « ¹H dans un sens si ¹³C en α, dans l'autre si β ».`,
+      `<b>90° sur les deux noyaux en même temps.</b> Cette corrélation est transférée : c'est maintenant le <b>¹³C</b> qui a deux composantes opposées, avec la grande amplitude du ¹H — environ <b>4 fois</b> son aimantation propre.`,
+      `<b>Acquisition sur le ¹³C.</b> Les deux composantes tournent en restant opposées : le spectre est un doublet avec une raie <b>positive</b> et une <b>négative</b> (« antiphase »), 4 fois plus intense qu'une simple 90° sur le ¹³C.`,
+    ],
+  },
+  cosy: {
+    steps: [
+      `<b>Première 90°.</b> Les deux protons Hₐ et Hₓ (une sphère chacun) sont couchés sur −y.`,
+      `<b>Évolution t₁.</b> Chaque proton tourne à sa fréquence, et le couplage J sépare ses composantes. Selon la durée t₁, la flèche est arrivée à un angle différent : cet angle « marque » la fréquence de départ.`,
+      `<b>Seconde 90°.</b> Elle mélange : la partie « antiphase » de Hₐ (composantes opposées) devient de l'aimantation de <b>Hₓ</b>, et inversement. Une partie du signal de Hₓ porte donc la marque de la fréquence de Hₐ.`,
+      `<b>Acquisition.</b> En répétant pour de nombreuses valeurs de t₁, on obtient une carte 2D : les pics hors diagonale relient les protons couplés. Va dans « Concevoir » puis « Spectre 2D » pour la voir.`,
+    ],
+  },
+};

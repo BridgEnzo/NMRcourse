@@ -5,10 +5,10 @@ import {
   DEFAULT_PARAMS, NUCLEI, run, derive, spinNames, evalMs, eventMs, computeFID, spectrum,
   referenceSequence, scanDelay, compute2D, FRAME_STRIDE, observedSpins,
 } from './engine.js';
-import { PRESETS } from './sequences.js';
+import { PRESETS, LEARN } from './sequences.js';
 import { BlochView, COLORS } from './bloch.js';
 import { diagramSVG, phaseName, fmtMs, esc } from './diagram.js';
-import { explainEvent, analyze } from './explain.js';
+import { explainEvent, analyze, autoCaption } from './explain.js';
 import { toBruker } from './bruker.js';
 import { CHAPTERS } from './theory.js';
 
@@ -17,7 +17,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 
 const state = {
   seq: null, params: null, res: null, fi: 0, playing: false, speed: 1,
-  curEv: -2, specMode: 're', show2D: false, presetId: null,
+  curEv: -2, specMode: 're', show2D: false, presetId: null, about: '', edited: false,
 };
 let bloch;
 
@@ -108,6 +108,7 @@ function init() {
   });
 
   // séquence partagée ?
+  learnInit();
   if (!loadFromHash()) loadPreset('zg');
   requestAnimationFrame(tick);
 }
@@ -116,7 +117,8 @@ function showTab(t) {
   document.querySelectorAll('nav [data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + t));
   if (t === 'theory') renderTheory();
-  if (t === 'sim') { drawFrame(); drawSpectrum(); }
+  if (t === 'sim') { state.curEv = -2; drawFrame(); drawSpectrum(); }
+  if (t === 'learn') learnDraw(true);
   window.scrollTo({ top: 0 });
 }
 
@@ -131,8 +133,8 @@ function loadPreset(id) {
 }
 
 function setSequence(seq, params, about = '') {
-  state.seq = seq; state.params = params;
-  $('#about-seq').innerHTML = about || '';
+  state.seq = seq; state.params = params; state.about = about; state.edited = false;
+  $('#about-seq').innerHTML = about ? `<details><summary>À propos de cette séquence</summary>${about}</details>` : '';
   $('#about-seq').hidden = !about;
   $('#seq-name').value = seq.name || '';
   $('#seq-bruker').value = seq.bruker || '';
@@ -147,6 +149,7 @@ function setSequence(seq, params, about = '') {
 // ---------------------------------------------------------------------
 let recTimer = null;
 function scheduleRecompute() {
+  state.edited = true;
   clearTimeout(recTimer);
   recTimer = setTimeout(() => recompute(false), 120);
 }
@@ -181,6 +184,7 @@ function recompute(resetFrame) {
   $('#btn-2d').hidden = !(s.seq.events.some(e => e.type === 't1') && s.res.acqIdx >= 0);
   computeSpectrum();
   drawFrame();
+  learnReset();
 }
 
 function updateScale() {
@@ -207,6 +211,7 @@ function updateScale() {
 let lastT = 0, acc = 0;
 function tick(t) {
   const dt = Math.min(100, t - lastT); lastT = t;
+  learnTick(dt);
   if (state.playing && state.res) {
     acc += dt / 16.7 * state.speed;
     const step = Math.floor(acc); acc -= step;
@@ -706,6 +711,183 @@ function renderTheory() {
   };
   tryMath();
   theoryDone = true;
+}
+
+
+// =====================================================================
+//  Mode « Apprendre » : une étape à la fois
+// =====================================================================
+const L = { step: -1, fi: 0, end: 0, playing: false, acc: 0, speed: 0.8, views: [], scale: [1, 1] };
+const LEARN_CHIPS = ['zg', 'zg30', 'hahn', 't1ir', 'gecho', 'inept', 'cosy', 'cpmg', 'cp', 'ineptrd', 'hsqc', 'noesy'];
+
+function learnInit() {
+  L.views = [new BlochView($('#lb0')), new BlochView($('#lb1'))];
+  L.views.forEach(v => { v.opts.trail = true; v.opts.shadow = true; v.opts.light = true; });
+  $('#lchips').innerHTML = LEARN_CHIPS.map(id => {
+    const p = PRESETS.find(x => x.id === id);
+    return `<button class="chip" data-chip="${id}" role="tab">${esc(shortName(p))}</button>`;
+  }).join('');
+  $('#lchips').addEventListener('click', e => {
+    const b = e.target.closest('[data-chip]'); if (!b) return;
+    loadPreset(b.dataset.chip);
+    b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  });
+  $('#lnext').addEventListener('click', () => learnGo(L.step + 1, true));
+  $('#lprev').addEventListener('click', () => learnGo(L.step - 1, false));
+  $('#lplay').addEventListener('click', () => learnGo(L.step, true));
+  $('#lspeed').addEventListener('change', e => { L.speed = +e.target.value; });
+  $('#ldiagram').addEventListener('click', e => {
+    const g = e.target.closest('[data-ev]'); if (g) learnGo(+g.dataset.ev, true);
+  });
+  new ResizeObserver(() => learnDraw(false)).observe($('#lfid'));
+}
+function shortName(p) {
+  return ({ zg: 'Impulsion 90°', zg30: 'Impulsion 30°', hahn: 'Écho de spin', t1ir: 'Mesure de T1', gecho: 'Gradients', inept: 'INEPT', cosy: 'COSY', cpmg: 'CPMG', cp: 'CP (erreurs)', ineptrd: 'INEPT refocalisé', hsqc: 'HSQC', noesy: 'NOESY' })[p.id] || p.name;
+}
+function learnSteps() {
+  const n = state.seq.events.length, a = state.res ? state.res.acqIdx : -1;
+  return a >= 0 ? a + 1 : n;
+}
+function evRange(i) {
+  const fr = state.res.frames;
+  if (i < 0) return [0, 0];
+  let a = -1, b = -1;
+  for (let k = 0; k < fr.length; k++) if (fr[k].ev === i) { if (a < 0) a = k; b = k; }
+  return a < 0 ? [0, 0] : [Math.max(0, a - 1), b];
+}
+function learnReset() {
+  if (!state.res) return;
+  document.querySelectorAll('[data-chip]').forEach(b => b.classList.toggle('on', b.dataset.chip === state.presetId && !state.edited));
+  // échelle d'affichage par spin
+  for (let sp = 0; sp < 2; sp++) {
+    let mx = 0;
+    for (const f of state.res.frames) for (let c = 0; c < 2; c++) {
+      const b = (sp * 2 + c) * FRAME_STRIDE; mx = Math.max(mx, Math.hypot(f.v[b], f.v[b + 1], f.v[b + 2]));
+    }
+    L.scale[sp] = 1 / Math.max(1, mx);
+  }
+  const d = state.res.d, n = spinNames(state.params);
+  const two = d.hasS;
+  $('#lspheres').classList.toggle('two', two);
+  $('#lfig1').hidden = !two;
+  $('#lcap0').textContent = two ? n.I : 'Aimantation ' + n.I;
+  $('#lcap1').textContent = n.S || '';
+  const cfg = (!state.edited && LEARN[state.presetId]) || {};
+  L.views.forEach((v, k) => { v.opts.spin = k; v.opts.comps = two; v.opts.iso = !!cfg.iso; v.opts.scale = L.scale[k]; });
+  const dot = c => `<span style="color:${c}">●</span>`;
+  let leg = `${dot(COLORS.net)} aimantation`;
+  if (two) leg += ` · ${dot(COLORS.a)}${dot(COLORS.b)} composantes (voisin α / β)`;
+  if (cfg.iso) leg += ` · ${dot(COLORS.iso)} régions de l'échantillon`;
+  leg += ` · ${dot(COLORS.axis)} axe B₁`;
+  if (d.mode === 'hetero') leg += ` · même échelle pour ${n.I} et ${n.S}`;
+  $('#lleg').innerHTML = leg;
+  L.step = -1; L.fi = 0; L.end = 0; L.playing = false;
+  learnDraw(true);
+}
+function learnGo(step, play) {
+  if (!state.res) return;
+  const N = learnSteps();
+  step = Math.max(-1, Math.min(N - 1, step));
+  L.step = step;
+  const [a, b] = evRange(step);
+  if (play) { L.fi = a; L.end = b; L.playing = b > a; L.acc = 0; }
+  else { L.fi = b; L.end = b; L.playing = false; }
+  learnDraw(true);
+}
+function learnTick(dt) {
+  if (!L.playing || !state.res) return;
+  L.acc += dt / 16.7 * L.speed;
+  const st = Math.floor(L.acc); if (!st) return;
+  L.acc -= st;
+  L.fi = Math.min(L.end, L.fi + st);
+  if (L.fi >= L.end) L.playing = false;
+  learnDraw(false);
+}
+function learnDraw(full) {
+  if (!state.res || !$('#tab-learn').classList.contains('active')) return;
+  const fr = state.res.frames, f = fr[Math.min(L.fi, fr.length - 1)];
+  if (!f) return;
+  const ev = L.step >= 0 ? state.seq.events[L.step] : null;
+  const d = state.res.d;
+  const [a] = evRange(L.step);
+  L.views.forEach((v, k) => {
+    if (k === 1 && !d.hasS) return;
+    const trail = [];
+    const tStart = ev && ev.type === 'pulse' ? a : Math.max(a, L.fi - (ev && ev.type === 'acq' ? 12 : 45));
+    if (L.step >= 0) for (let j = tStart; j <= L.fi; j++) {
+      const w = fr[j].v, b0 = (k * 2) * FRAME_STRIDE, b1 = b0 + FRAME_STRIDE;
+      trail.push([(w[b0] + w[b1]) / 2, (w[b0 + 1] + w[b1 + 1]) / 2, (w[b0 + 2] + w[b1 + 2]) / 2]);
+    }
+    let pulse = null;
+    if (ev && ev.type === 'pulse' && L.playing) {
+      const p = d.mode === 'hetero' ? (k === 0 ? ev.I : ev.S) : ev.I;
+      if (p) pulse = { phase: p.phase };
+    }
+    v.draw(f, trail, pulse);
+  });
+  learnSignal();
+  if (!full) return;
+  const N = learnSteps();
+  $('#lstep-n').textContent = L.step < 0 ? `Départ · ${N} étape${N > 1 ? 's' : ''}` : `Étape ${L.step + 1} / ${N}`;
+  const cfg = !state.edited && LEARN[state.presetId];
+  let txt;
+  if (L.step < 0) {
+    const first = (state.about || '').match(/<p>[\s\S]*?<\/p>/);
+    txt = autoCaption(state.seq, state.params, state.res, -1) + (first && !state.edited ? first[0] : '');
+  } else txt = (cfg && cfg.steps && cfg.steps[L.step]) || autoCaption(state.seq, state.params, state.res, L.step);
+  $('#lstep-text').innerHTML = txt;
+  $('#lprev').disabled = L.step < 0;
+  $('#lnext').disabled = L.step >= N - 1;
+  $('#lnext').textContent = L.step < 0 ? 'Commencer ▶' : 'Suivant ▶';
+  $('#lplay').hidden = L.step < 0;
+  $('#ldiagram').innerHTML = diagramSVG(state.seq, state.params, L.step);
+  const cur = document.querySelector('#ldiagram .ev.cur');
+  if (cur) { const box = $('#ldiagram'), x = cur.getBBox ? cur.getBBox().x : 0; box.scrollTo({ left: Math.max(0, x - box.clientWidth / 3), behavior: 'smooth' }); }
+  $('#lpo').innerHTML = explainEvent(state.seq, state.params, state.res, L.step);
+}
+
+function learnSignal() {
+  const res = state.res, acqI = res.acqIdx;
+  const cf = $('#lfid'), cs = $('#lspec');
+  const atAcq = acqI >= 0 && L.step === acqI;
+  const done = atAcq && !L.playing;
+  $('#lsig-note').textContent = acqI < 0 ? '— aucune acquisition' : atAcq ? '' : '— apparaîtra à l\'étape d\'acquisition';
+  // FID construit à partir des images d'animation (projection sur −y)
+  const d = res.d, obsS = d.mode === 'hetero' && state.seq.events[acqI]?.obs === 'S' ? 1 : 0;
+  const pts = [];
+  if (atAcq) {
+    const [a] = evRange(acqI);
+    for (let j = a + 1; j <= L.fi; j++) {
+      const w = res.frames[j].v;
+      let re = 0;
+      const spins = d.mode === 'homo' ? [0, 1] : [obsS];
+      for (const sp of spins) { const b0 = sp * 2 * FRAME_STRIDE, b1 = b0 + FRAME_STRIDE; re += -(w[b0 + 1] + w[b1 + 1]) / 2 * L.scale[sp]; }
+      pts.push(re / spins.length);
+    }
+  }
+  const [, bEnd] = acqI >= 0 ? evRange(acqI) : [0, 0];
+  const total = acqI >= 0 ? Math.max(1, bEnd - evRange(acqI)[0]) : 1;
+  plotLine(cf, pts, total, 'FID (temps →)', '#1b8a5a');
+  cs.hidden = !done;
+  if (done && spec) {
+    const N = spec.f.length, vals = [];
+    for (let k = N - 1; k >= 0; k--) vals.push(spec.re[k] / spec.norm);
+    plotLine(cs, vals, vals.length, 'Spectre (fréquence ←)', '#5b3fd6', true);
+  }
+}
+function plotLine(cv, vals, total, label, color, auto) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (!w) return;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  let m = 1; if (auto) { m = 0; vals.forEach(v => { m = Math.max(m, Math.abs(v)); }); m = m || 1; }
+  const y0 = h / 2;
+  g.strokeStyle = '#dfe3ea'; g.beginPath(); g.moveTo(0, y0); g.lineTo(w, y0); g.stroke();
+  g.fillStyle = '#6a7488'; g.font = '12px system-ui'; g.textAlign = 'right'; g.fillText(label, w - 6, 14); g.textAlign = 'left';
+  if (!vals.length) return;
+  g.strokeStyle = color; g.lineWidth = 2; g.beginPath();
+  vals.forEach((v, k) => { const x = 4 + k / Math.max(1, total - 1) * (w - 8), y = y0 - v / m * (h / 2 - 8); k ? g.lineTo(x, y) : g.moveTo(x, y); });
+  g.stroke();
 }
 
 init();

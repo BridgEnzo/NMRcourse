@@ -396,7 +396,7 @@ function applyEvent(ens, ev, i, ctx, frames) {
       S: ev.S ? { ...ev.S, phase: ev.S.phase + (sh.S || 0) } : null,
     };
     const maxA = Math.max(e.I ? Math.abs(e.I.angle) : 0, e.S && d.mode === 'hetero' ? Math.abs(e.S.angle) : 0);
-    const nf = frames ? Math.max(4, Math.min(45, Math.round(maxA / 6))) : 1;
+    const nf = frames ? Math.max(10, Math.min(60, Math.round(maxA / 3))) : 1;
     const cache = new Map();
     const Us = slices.map(s => {
       if (!cache.has(s.b1)) cache.set(s.b1, pulseU(e, d, s.b1, 1 / nf));
@@ -409,7 +409,10 @@ function applyEvent(ens, ev, i, ctx, frames) {
   } else if (ev.type === 'delay' || ev.type === 't1') {
     const t = eventMs(ev, i, params, d, opt) / 1000;
     if (frames) {
-      const nf = t > 0 ? frameCount(t, d, params) : 1;
+      const sm = summarize(ens);
+      const still = sm.perSliceI + sm.perSliceS < 1e-3 && Math.abs(sm.c[IDX.Iz] - ctx.eqI) < 2e-3 && Math.abs(sm.c[IDX.Sz] - ctx.eqS) < 2e-3
+        && Math.abs(sm.c[IDX.IzSz]) < 1e-3;
+      const nf = t <= 0 ? 1 : still ? 20 : frameCount(t, d, params, 40, 260);
       for (let f = 0; f < nf; f++) {
         evolveFree(ens, ctx, t / nf, false, 1);
         frames.push(makeFrame(ens, i, (f + 1) / nf, ctx.time + t * (f + 1) / nf));
@@ -438,8 +441,9 @@ function applyEvent(ens, ev, i, ctx, frames) {
 function animateAcq(ens0, ctx, ev, i, frames) {
   const ens = ens0.map(cclone);
   const { aq } = acqSetup(ctx.params, ctx.d, ev);
-  const t = Math.min(aq, 0.25);
-  const nf = frameCount(t, ctx.d, ctx.params, 40, 240);
+  const mf = maxFreq(ctx.d, ctx.params);
+  const t = Math.min(aq, Math.max(0.15, Math.min(0.6, 3 / Math.max(mf, 1))));
+  const nf = Math.max(120, Math.min(320, Math.ceil(mf * t * 360 / 9)));
   for (let f = 0; f < nf; f++) {
     evolveFree(ens, ctx, t / nf, ev.dec, 1);
     frames.push(makeFrame(ens, i, (f + 1) / nf, ctx.time + t * (f + 1) / nf));

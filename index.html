@@ -18,20 +18,55 @@
     <div><b>RMN Visuelle</b><small>séquences d'impulsions · aimantation · opérateurs produits</small></div>
   </div>
   <nav>
-    <button data-tab="sim" class="active">Simulateur</button>
+    <button data-tab="learn" class="active">Apprendre</button>
+    <button data-tab="sim">Concevoir</button>
     <button data-tab="theory">Théorie</button>
     <button data-tab="about">À propos</button>
   </nav>
 </header>
 
 <main>
-<section id="tab-sim" class="tab active">
+<section id="tab-learn" class="tab active">
+  <div class="learn">
+    <div class="chips" id="lchips" role="tablist" aria-label="Séquences"></div>
+    <div class="lstage">
+      <div class="lviz">
+        <div class="spheres" id="lspheres">
+          <figure><figcaption id="lcap0">¹H</figcaption><canvas id="lb0" class="lb" aria-label="Aimantation du premier noyau"></canvas></figure>
+          <figure id="lfig1"><figcaption id="lcap1">¹³C</figcaption><canvas id="lb1" class="lb" aria-label="Aimantation du second noyau"></canvas></figure>
+        </div>
+        <p class="lleg" id="lleg"></p>
+      </div>
+      <div class="lside">
+        <div class="lstep">
+          <div class="lstep-top"><span id="lstep-n" class="lstep-n"></span><span class="sp"></span>
+            <select id="lspeed" aria-label="vitesse"><option value="0.4">lent</option><option value="0.8" selected>normal</option><option value="1.6">rapide</option></select></div>
+          <div id="lstep-text" class="lstep-text"></div>
+          <div class="lctrl">
+            <button id="lprev" aria-label="étape précédente">◀</button>
+            <button id="lplay" class="lplay">▶ Rejouer l'étape</button>
+            <button id="lnext" class="lnext">Suivant ▶</button>
+          </div>
+        </div>
+        <div class="ldiag" id="ldiagram"></div>
+        <div class="lsignal">
+          <div class="lsig-h"><b>Signal mesuré</b> <span class="muted small" id="lsig-note"></span></div>
+          <canvas id="lfid" aria-label="FID"></canvas>
+          <canvas id="lspec" aria-label="spectre"></canvas>
+        </div>
+        <details class="ldetails"><summary>Pour aller plus loin : la description quantique de cette étape</summary><div id="lpo" class="explain"></div></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-sim" class="tab">
   <div class="layout">
     <!-- ======================= colonne gauche : séquence ======================= -->
     <aside class="panel left">
       <div class="card">
-        <label class="lib">Bibliothèque <select id="preset"></select></label>
-        <div id="about-seq" class="about-seq"></div>
+        <label class="lib">Partir de <select id="preset"></select></label>
+        <div id="about-seq" class="about-seq" hidden></div>
       </div>
       <div class="card">
         <h2>Éditeur de séquence</h2>
@@ -58,7 +93,7 @@
           <input type="file" id="file-import" accept=".json,application/json" hidden>
         </div>
       </div>
-      <details class="card" id="params-box" open>
+      <details class="card" id="params-box">
         <summary>Système de spins &amp; paramètres</summary>
         <div id="params"></div>
       </details>
@@ -102,18 +137,18 @@
     <aside class="panel right">
       <div class="card explain" id="explain"></div>
       <div class="card" id="summary"></div>
-      <div class="card">
-        <h3>Optimisation des délais</h3>
+      <details class="card">
+        <summary><b>Optimisation des délais</b></summary>
         <p class="small muted">Fait varier chaque délai et cherche le signal maximal : utile pour comprendre ce qu'une séquence non optimisée perd.</p>
         <button id="btn-opt">Analyser les délais</button>
         <div id="optim-out"></div>
-      </div>
-      <div class="card">
-        <h3>Export pulprog Bruker</h3>
+      </details>
+      <details class="card">
+        <summary><b>Export pulprog Bruker</b></summary>
         <p class="small muted">Squelette TopSpin pédagogique — non testé sur spectromètre.</p>
         <button id="btn-bruker">Générer</button> <button id="btn-copy" hidden>Copier</button>
         <pre id="bruker-out" class="code"></pre>
-      </div>
+      </details>
     </aside>
   </div>
 </section>
