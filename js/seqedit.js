@@ -44,6 +44,7 @@ export function undoStack(get, set, onChange) {
     push() { past.push(get()); if (past.length > 100) past.shift(); fut.length = 0; ch(); },
     undo() { if (!past.length) return; fut.push(get()); set(past.pop()); ch(); },
     redo() { if (!fut.length) return; past.push(get()); set(fut.pop()); ch(); },
+    clear() { past.length = 0; fut.length = 0; ch(); },
     get canUndo() { return past.length > 0; },
     get canRedo() { return fut.length > 0; },
   };

@@ -23,7 +23,7 @@ Une application web pour **comprendre la RMN par l'image**, pensée pour des ét
 | 13 | DEPT | intensité n·sin θ·cos^(n−1) θ des CH, CH₂, CH₃ ; DEPT-45/90/135 |
 | 14 | RMN 2D | FID incrémentés, interférogramme, carte avec pics diagonaux et croisés |
 | 15 | Concevoir : un spin | diagramme de séquence cliquable, blocs impulsions/délais/acquisition, isochromats, équation du bloc en cours, diagnostic |
-| 16 | Concevoir : ¹H–¹³C | diagramme ¹H/¹³C/Gz cliquable, matrice densité 4×4 exacte, impulsions par canal, gradients, découplage, bloc t₁ et carte 2D (HSQC), opérateurs produits à chaque bloc, défis |
+| 16 | Concevoir : deux spins | système ¹H–¹³C (CH) ou ¹H–¹H (AX : COSY, COSY-45, DQF-COSY), diagramme cliquable, matrice densité 4×4 exacte, impulsions par canal, gradients, découplage, bloc t₁ et carte 2D (HSQC), opérateurs produits à chaque bloc, défis |
 | 17 | Bibliographie | manuels commentés (Levitt, Keeler, Claridge, Ernst–Bodenhausen–Wokaun, Canet en français), cours gratuits, articles fondateurs avec DOI |
 
 Chaque chapitre se termine par ses références (vérifiées : auteurs, revue, volume, pages, DOI), définies dans `js/refs.js`.
@@ -80,7 +80,7 @@ Dans les deux concepteurs, l'adresse contient la séquence et ses paramètres. L
 | `t1`, `t0.5` | période t₁ entière ou moitié (carte 2D) |
 | `aH`, `aC`, `aCd` | acquisition ¹H ou ¹³C, `d` = avec découplage ; `a` pour un spin |
 
-Paramètres : `J`, `T2I`, `T2S`, `t1anim` (¹H–¹³C) ; `nu`, `dnu`, `T1`, `T2` (un spin). Un jeton non reconnu est ignoré et signalé.
+Paramètres : `sys` (`CH` ou `AX`), `J`, `T2I`, `T2S`, `t1anim` (deux spins) ; `nu`, `dnu`, `T1`, `T2` (un spin). Un jeton non reconnu est ignoré et signalé.
 
 Les blocs se déplacent au glisser-déposer ou au clavier (Maj + ← / →) ; Entrée règle un bloc, Suppr l'efface, Ctrl+Z / Ctrl+Maj+Z annulent et rétablissent.
 

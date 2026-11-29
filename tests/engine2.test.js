@@ -63,4 +63,19 @@ test('HSQC 2D sans 180° ¹H en t₁ : doublet ±J/2 en F1', () => {
   assert.equal(pk.length, 2, 'deux pics');
   close(pk[0][0], -20 - 70, r.sw1 / 128 + 0.5, 'F1 bas'); close(pk[1][0], -20 + 70, r.sw1 / 128 + 0.5, 'F1 haut');
 });
+test('COSY (AX) : diagonale et pics croisés ; sans mélange, diagonale seule', () => {
+  const PA = { ...P, mode: 'homo', nuI: 60, nuS: -60, J: 10, T1I: 0, T2I: 0.5, T1S: 0, T2S: 0.5, nSlices: 1 };
+  const p90 = { type: 'pulse', I: { angle: 90, phase: 0 }, S: null }, a = { type: 'acq', obs: 'I', dec: false };
+  const quad = (r, F1, F2) => { // max dans la zone ±8 Hz autour de (F1, F2), relatif au max global
+    let m = 0, g = 0; for (let k = 0; k < r.n1; k++) for (let j = 0; j < r.n2; j++) {
+      const v = r.data[k * r.n2 + j]; g = Math.max(g, v);
+      if (Math.abs(r.f1[k] - F1) < 8 && Math.abs(r.f2[j] - F2) < 8) m = Math.max(m, v);
+    } return m / g;
+  };
+  const cosy = compute2D({ events: [p90, t1(1), p90, a] }, PA, { apod: true });
+  assert.equal(cosy.f1Spin, 'I');
+  for (const [f1, f2] of [[60, 60], [-60, -60], [60, -60], [-60, 60]]) assert.ok(quad(cosy, f1, f2) > 0.3, `pic en (${f1}, ${f2})`);
+  const diag = compute2D({ events: [p90, t1(1), a] }, PA, { apod: true });
+  assert.ok(quad(diag, 60, -60) < 0.05 && quad(diag, -60, 60) < 0.05, 'pas de pic croisé sans mélange');
+});
 console.log(`\n${n} tests réussis`);
