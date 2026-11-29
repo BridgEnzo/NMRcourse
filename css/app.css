@@ -124,3 +124,7 @@ header{position:sticky}
 button:disabled{opacity:.45;cursor:default}
 .linkbox{width:100%;font:inherit;font-size:12.5px;padding:6px 8px;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 #u_msg:empty,#q_msg:empty{display:none}
+.cycl input[type=text]{flex:1;min-width:0;font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.cycl input.bad{border-color:#d33;outline-color:#d33}
+.seg.off{opacity:.4}
+#u_phl:empty{display:none}
