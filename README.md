@@ -1,5 +1,7 @@
 # RMN Visuelle — cours interactif de RMN
 
+**Application en ligne : https://bridgenzo.github.io/NMRcourse/**
+
 Une application web pour **comprendre la RMN par l'image**, pensée pour des étudiants de master : chaque équation est reliée au dessin qu'elle décrit. On bouge un curseur, les nombres changent dans la formule et le dessin bouge en même temps. Les couleurs sont les mêmes partout : x en rouge, y en vert, z en bleu.
 
 ## Les 17 chapitres
@@ -42,7 +44,7 @@ Ouvrir directement `index.html` depuis le disque ne fonctionne pas (les navigate
 
 1. Pousser ce dossier sur un dépôt GitHub.
 2. *Settings → Pages → Deploy from a branch*, branche `main`, dossier `/ (root)`.
-3. L'application est servie à `https://<utilisateur>.github.io/<dépôt>/`. Chaque chapitre a son adresse : `…/#fourier`, `…/#inept`, etc.
+3. L'application est servie à `https://bridgenzo.github.io/NMRcourse/`. Chaque chapitre a son adresse : `…/#fourier`, `…/#inept`, etc.
 
 ## Structure
 

@@ -1,1 +1,1 @@
-{"name":"rmn-visuelle","version":"1.1.0","type":"module","private":true,"scripts":{"test":"node tests/engine2.test.js"}}
+{"name":"nmrcourse","version":"1.1.0","type":"module","private":true,"scripts":{"test":"node tests/engine2.test.js"}}
