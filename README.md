@@ -54,6 +54,10 @@ js/app.js             navigation entre chapitres, boucle d'animation
 js/core.js            outils communs : couleurs, KaTeX, sphère de Bloch, graphiques, curseurs
 js/diagram.js         diagramme de séquence (notation des articles), partagé par INEPT et les concepteurs
 js/seqedit.js         concepteurs : lien partageable, sauvegarde locale, annuler/rétablir, déplacement des blocs
+js/pwa.js             application installable : bouton Installer, aide iPhone, avis de mise à jour
+sw.js                 service worker : fonctionnement hors connexion (liste générée par tools/precache.mjs)
+manifest.webmanifest  nom, icônes et couleurs de l'application installée
+icons/                icône de l'application (SVG et PNG)
 js/engine2.js         moteur à deux spins (matrice densité 4×4, isochromats, gradients, FID)
 js/ch/*.js            un fichier par chapitre : texte (HTML), dessins, équations vivantes
 tests/                tests physiques du moteur (npm test)
@@ -61,6 +65,18 @@ vendor/katex/         KaTeX (MIT) embarqué : fonctionne hors ligne
 ```
 
 Ajouter un chapitre : créer `js/ch/xxx.js` sur le modèle des autres (objet avec `id`, `nav`, `html`, `init`, `draw`, `tick`) et l'ajouter à la liste `CH` de `js/app.js`. Dans les textes, `{{ch:id}}` est remplacé par le numéro du chapitre correspondant.
+
+## Installer l'application (téléphone ou ordinateur)
+
+RMN Visuelle s'installe comme une application, avec son icône, en plein écran, et fonctionne **hors connexion** après la première visite :
+
+- **Android, Chrome ou Edge sur ordinateur** : bouton **Installer** en haut à droite, ou icône d'installation dans la barre d'adresse ;
+- **iPhone, iPad** : dans Safari, bouton Partager → **Sur l'écran d'accueil** ;
+- **Safari sur Mac** : Fichier → **Ajouter au Dock**.
+
+Le menu des chapitres contient aussi « Installer l'application », avec ces instructions. Quand le site change, l'application propose « Nouvelle version disponible – Recharger ».
+
+Pour les développeurs : après avoir ajouté ou modifié un fichier, lancer `npm run precache` pour mettre à jour la liste des fichiers gardés hors connexion (`sw.js`). Un test le vérifie.
 
 ## Partager une séquence
 
