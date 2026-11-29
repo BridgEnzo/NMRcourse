@@ -1,4 +1,5 @@
 import { seqDiagram, pickable } from '../diagram.js';
+import { hashParts, writeHash, queryString, shareURL, store, stored, parseQuery, encPhase, decPhase, num, undoStack, chipControls, blockOpsHTML, wireBlockOps, undoKeys, copyLink } from '../seqedit.js';
 import { $, C, H, nf, nt, col, tex, sphere, dragView, plot, slider, lorentz, coalesce, DEG, TAU } from '../core.js';
 
 // ---------------------------------------------------------------------
@@ -158,25 +159,75 @@ function eq(bi, fr) {
   }
 }
 
+// --- lien partageable : #sequence?seq=90x,d0.6,180y,d0.6,a&nu=0.5&dnu=2&T1=2&T2=1.5 ---
+// impulsion = angle + phase (x, y, -x, -y, pNNN) ; dNNN = délai (s) ; a = acquisition
+const ID = 'sequence', KEY = 'rmnv.' + ID;
+const PKEYS = { nu: [-10, 10], dnu: [0, 10], T1: [0.05, 20], T2: [0.05, 20] };
+const sliders = {};
+const encBlock = b => b.t === 'p' ? `${+b.a}${encPhase(b.ph)}` : b.t === 'd' ? 'd' + +(+b.s).toFixed(3) : 'a';
+function decBlock(t) {
+  let m;
+  if (t === 'a') return A();
+  if ((m = /^d(.+)$/.exec(t))) { const v = num(m[1], 0, 60); return isNaN(v) ? null : D(v); }
+  if ((m = /^(-?\d+(?:\.\d+)?)(.*)$/.exec(t))) { const a = num(m[1], -720, 720), ph = decPhase(m[2]); return isNaN(a) || isNaN(ph) ? null : P(a, ph); }
+  return null;
+}
+function query() { const q = { seq: s.blocks.map(encBlock).join(',') }; for (const k in PKEYS) q[k] = +(+s[k]).toFixed(4); return q; }
+function load(q) {
+  let bad = 0;
+  if (q.seq != null) {
+    const bl = [];
+    q.seq.split(',').filter(Boolean).slice(0, 64).forEach(t => { const b = decBlock(t.trim()); if (b) bl.push(b); else bad++; });
+    s.blocks = bl; s.sel = -1;
+  }
+  for (const k in PKEYS) if (q[k] != null) { const v = num(q[k], ...PKEYS[k]); if (isNaN(v)) bad++; else { s[k] = v; if (sliders[k]) sliders[k].set(v); } }
+  return bad;
+}
+let lastQ = '';
+function persist() {
+  if (!R || !R.classList.contains('on')) return;
+  const q = query(); lastQ = queryString(q);
+  writeHash(ID, q); store(KEY, lastQ);
+}
+const msg = h => { $('#q_msg', R).innerHTML = h; };
+const hist = undoStack(() => JSON.stringify(s.blocks), v => { s.blocks = JSON.parse(v); s.sel = -1; renderTimeline(); update(); }, () => {
+  $('#q_un', R).disabled = !hist.canUndo; $('#q_re', R).disabled = !hist.canRedo;
+});
+function mutate(fn) { hist.push(); fn(); renderTimeline(); update(); }
+const ops = {
+  pick: i => pick(i),
+  del: i => mutate(() => { s.blocks.splice(i, 1); s.sel = -1; }),
+  move: (i, j) => { if (j < 0 || j >= s.blocks.length || i === j) return; mutate(() => { const [b] = s.blocks.splice(i, 1); s.blocks.splice(j, 0, b); s.sel = j; }); },
+  dup: i => { if (!s.blocks[i] || s.blocks[i].t === 'acq') return; mutate(() => { s.blocks.splice(i + 1, 0, { ...s.blocks[i] }); s.sel = i + 1; }); },
+};
+let snap = false;
+const touch = () => { if (!snap) { hist.push(); snap = true; } };
+
 // --- interface ---
 function renderTimeline() {
-  $('#q_tl', R).innerHTML = s.blocks.map((b, i) => `<span class="blk" data-i="${i}" role="button" tabindex="0">${label(b)}<span class="x" data-del="${i}" aria-label="supprimer">✕</span></span>`).join('') || '<span class="empty">Ajoute des blocs avec les boutons ci-dessus.</span>';
+  $('#q_tl', R).innerHTML = s.blocks.map((b, i) => `<span class="blk" data-i="${i}" role="button" tabindex="0" aria-label="bloc ${i + 1} : ${label(b)} (Entrée : régler, Maj+flèches : déplacer, Suppr : supprimer)">${label(b)}<span class="x" data-del="${i}" aria-hidden="true">✕</span></span>`).join('') || '<span class="empty">Ajoute des blocs avec les boutons ci-dessus.</span>';
   renderEditor();
 }
 function renderEditor() {
   const b = s.blocks[s.sel], el = $('#q_ed', R);
-  if (!b || b.t === 'acq') { el.innerHTML = '<p class="note">Touche un bloc de la séquence pour le régler.</p>'; return; }
-  if (b.t === 'p') {
+  snap = false;
+  if (!b) { el.innerHTML = '<p class="note">Touche un bloc de la séquence pour le régler, ou fais-le glisser pour le déplacer.</p>'; return; }
+  if (b.t === 'acq') el.innerHTML = '<p class="note">Acquisition : toujours la dernière opération utile ; les blocs placés après sont ignorés.</p>';
+  else if (b.t === 'p') {
     el.innerHTML = `<div class="sl"><label for="q_ea">angle</label><input id="q_ea" type="range" min="0" max="360" step="1" value="${b.a}"><output id="q_eao">${Math.round(b.a)}°</output></div>
       <div class="seg" id="q_eph">${[0, 90, 180, 270].map(p => `<button data-ph="${p}"${p === b.ph ? ' class="sel"' : ''}>phase ${phn(p)}</button>`).join('')}</div>`;
     const ua = coalesce(() => update(false));
-    $('#q_ea', R).addEventListener('input', e => { b.a = +e.target.value; $('#q_eao', R).textContent = b.a + '°'; ua(); });
-    $('#q_eph', R).addEventListener('click', e => { const t = e.target.closest('[data-ph]'); if (!t) return; b.ph = +t.dataset.ph; renderEditor(); update(false); });
+    $('#q_ea', R).addEventListener('change', () => { snap = false; });
+    $('#q_ea', R).addEventListener('input', e => { touch(); b.a = +e.target.value; $('#q_eao', R).textContent = b.a + '°'; ua(); });
+    $('#q_eph', R).addEventListener('click', e => { const t = e.target.closest('[data-ph]'); if (!t) return; touch(); b.ph = +t.dataset.ph; renderEditor(); update(false); });
   } else {
     el.innerHTML = `<div class="sl"><label for="q_ed2">durée τ</label><input id="q_ed2" type="range" min="0" max="2.5" step="0.01" value="${b.s}"><output id="q_ed2o">${nt(b.s)} s</output></div>`;
     const ud = coalesce(() => update(false));
-    $('#q_ed2', R).addEventListener('input', e => { b.s = +e.target.value; $('#q_ed2o', R).textContent = nt(b.s) + ' s'; ud(); });
+    $('#q_ed2', R).addEventListener('change', () => { snap = false; });
+    $('#q_ed2', R).addEventListener('input', e => { touch(); b.s = +e.target.value; $('#q_ed2o', R).textContent = nt(b.s) + ' s'; ud(); });
   }
+  el.insertAdjacentHTML('beforeend', blockOpsHTML(s.sel, s.blocks.length, b.t !== 'acq'));
+  wireBlockOps(el, s.sel, ops);
 }
 function update(resetFrame = true) {
   sim = simulate();
@@ -187,6 +238,7 @@ function update(resetFrame = true) {
   $('#q_log', R).innerHTML = s.blocks.map((b, i) => `<li data-i="${i}">${describe(i)}</li>`).join('');
   $('#q_v', R).innerHTML = verdict();
   draw();
+  persist();
 }
 function pick(i) {
   s.sel = i; renderEditor();
@@ -213,6 +265,8 @@ export default {
     <div class="tl" id="q_tl"></div>
     <div id="q_ed"></div>
     <div class="btns"><button class="pri" id="q_an">▶ Jouer la séquence</button><select id="q_pre" aria-label="séquences types"><option value="">Séquences types…</option></select><button id="q_iso" class="sel">isochromats</button></div>
+    <div class="btns"><button id="q_un" disabled title="Ctrl+Z">↶ Annuler</button><button id="q_re" disabled title="Ctrl+Maj+Z">↷ Rétablir</button><button id="q_sh">Partager le lien</button></div>
+    <p class="note" id="q_msg" aria-live="polite"></p>
     <details><summary>Paramètres de l'échantillon</summary>
       <div class="ctrl">
         <div class="sl"><label for="q_nu">offset ν</label><input id="q_nu" type="range" min="-3" max="3" step="0.05"><output id="q_nuo"></output></div>
@@ -244,11 +298,13 @@ export default {
     R = root;
     const pre = $('#q_pre', R);
     pre.innerHTML += Object.keys(PRESETS).map(k => `<option>${k}</option>`).join('');
-    pre.addEventListener('change', () => { if (!pre.value) return; s.blocks = PRESETS[pre.value].map(b => ({ ...b })); s.sel = -1; pre.value = ''; renderTimeline(); update(); s.fi = 0; s.play = true; btn(); });
+    pre.addEventListener('change', () => { if (!pre.value) return; hist.push(); s.blocks = PRESETS[pre.value].map(b => ({ ...b })); s.sel = -1; pre.value = ''; renderTimeline(); update(); s.fi = 0; s.play = true; btn(); });
     $('#q_pal', R).addEventListener('click', e => {
       const t = e.target.closest('[data-add]'); if (!t) return;
       const v = t.dataset.add, acqI = s.blocks.findIndex(b => b.t === 'acq');
-      if (v === 'acq') { if (acqI < 0) s.blocks.push(A()); }
+      if (v === 'acq' && acqI >= 0) return;
+      hist.push();
+      if (v === 'acq') s.blocks.push(A());
       else {
         const blk = v === 'd' ? D(0.5) : P(+v.split(',')[0], +v.split(',')[1]);
         s.blocks.splice(acqI >= 0 ? acqI : s.blocks.length, 0, blk);
@@ -256,26 +312,36 @@ export default {
       }
       renderTimeline(); update();
     });
-    $('#q_tl', R).addEventListener('click', e => {
-      const del = e.target.closest('[data-del]');
-      if (del) { s.blocks.splice(+del.dataset.del, 1); s.sel = -1; renderTimeline(); update(); return; }
-      const b = e.target.closest('.blk'); if (b) pick(+b.dataset.i);
-    });
+    chipControls($('#q_tl', R), ops);
+    $('#q_un', R).onclick = () => hist.undo();
+    $('#q_re', R).onclick = () => hist.redo();
+    undoKeys(R, hist);
+    $('#q_sh', R).onclick = () => { persist(); copyLink(shareURL(ID, query()), $('#q_msg', R)); };
     pickable($('#q_dg', R), () => dg, pick);
     $('#q_an', R).addEventListener('click', () => { s.play = !s.play; if (s.play && s.fi >= sim.frames.length - 1) s.fi = 0; btn(); });
     $('#q_iso', R).addEventListener('click', e => { s.iso = !s.iso; e.target.classList.toggle('sel', s.iso); draw(); });
     const u = coalesce(() => update(false));
-    slider(R, 'q_nu', s, 'nu', v => nt(v) + ' Hz', u);
-    slider(R, 'q_dnu', s, 'dnu', v => nt(v, 1) + ' Hz', u);
-    slider(R, 'q_T1', s, 'T1', v => nt(v) + ' s', u);
-    slider(R, 'q_T2', s, 'T2', v => nt(v) + ' s', u);
+    sliders.nu = slider(R, 'q_nu', s, 'nu', v => nt(v) + ' Hz', u);
+    sliders.dnu = slider(R, 'q_dnu', s, 'dnu', v => nt(v, 1) + ' Hz', u);
+    sliders.T1 = slider(R, 'q_T1', s, 'T1', v => nt(v) + ' s', u);
+    sliders.T2 = slider(R, 'q_T2', s, 'T2', v => nt(v) + ' s', u);
+    const hp = hashParts();
+    const ignored = n => n ? ` ${n} élément${n > 1 ? 's' : ''} non reconnu${n > 1 ? 's' : ''}, ignoré${n > 1 ? 's' : ''}.` : '';
+    if (hp.id === ID && hp.q.seq != null) msg('Séquence chargée depuis le lien.' + ignored(load(hp.q)));
+    else { const st = stored(KEY); if (st) msg('Ta dernière séquence a été restaurée.' + ignored(load(parseQuery(st)))); }
+    window.addEventListener('hashchange', () => {
+      const h = hashParts();
+      if (h.id !== ID || h.q.seq == null || queryString(h.q) === lastQ) return;
+      hist.push(); const n = load(h.q); renderTimeline(); update(); s.fi = 0;
+      msg('Séquence chargée depuis le lien.' + ignored(n));
+    });
     dragView($('#q_s', R), () => draw());
     renderTimeline();
     sim = simulate(); s.fi = 0;
     $('#q_log', R).innerHTML = s.blocks.map((b, i) => `<li data-i="${i}">${describe(i)}</li>`).join('');
     $('#q_v', R).innerHTML = verdict();
   },
-  draw,
+  draw() { draw(); persist(); },
   tick(dt) {
     if (!s.play || !sim) return;
     s.fi = Math.min(sim.frames.length - 1, s.fi + Math.max(1, Math.round(dt * 60)));

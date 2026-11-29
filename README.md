@@ -53,6 +53,7 @@ css/app.css           styles (thème clair et sombre)
 js/app.js             navigation entre chapitres, boucle d'animation
 js/core.js            outils communs : couleurs, KaTeX, sphère de Bloch, graphiques, curseurs
 js/diagram.js         diagramme de séquence (notation des articles), partagé par INEPT et les concepteurs
+js/seqedit.js         concepteurs : lien partageable, sauvegarde locale, annuler/rétablir, déplacement des blocs
 js/engine2.js         moteur à deux spins (matrice densité 4×4, isochromats, gradients, FID)
 js/ch/*.js            un fichier par chapitre : texte (HTML), dessins, équations vivantes
 tests/                tests physiques du moteur (npm test)
@@ -60,6 +61,28 @@ vendor/katex/         KaTeX (MIT) embarqué : fonctionne hors ligne
 ```
 
 Ajouter un chapitre : créer `js/ch/xxx.js` sur le modèle des autres (objet avec `id`, `nav`, `html`, `init`, `draw`, `tick`) et l'ajouter à la liste `CH` de `js/app.js`. Dans les textes, `{{ch:id}}` est remplacé par le numéro du chapitre correspondant.
+
+## Partager une séquence
+
+Dans les deux concepteurs, l'adresse contient la séquence et ses paramètres. Le bouton **Partager le lien** la copie ; la dernière séquence est aussi gardée dans le navigateur. Le format est lisible et peut s'écrire à la main, par exemple pour préparer un TD :
+
+```
+…/#sequence2?seq=H90x,d1.786,H180x+C180x,d1.786,H90y+C90x,aC&J=140
+…/#sequence?seq=90x,d0.6,180y,d0.6,a&dnu=2&T2=1.5
+```
+
+| Jeton | Sens |
+|---|---|
+| `H90x`, `C180-y`, `H45p30` | impulsion sur ¹H ou ¹³C : angle puis phase (`x`, `y`, `-x`, `-y`, ou `p` + degrés) ; `90x` seul dans le concepteur à un spin |
+| `H90y+C90x` | impulsions simultanées sur les deux canaux |
+| `d1.786` | délai (ms pour ¹H–¹³C, s pour un spin) |
+| `g1`, `g-0.5` | gradient (aire) |
+| `t1`, `t0.5` | période t₁ entière ou moitié (carte 2D) |
+| `aH`, `aC`, `aCd` | acquisition ¹H ou ¹³C, `d` = avec découplage ; `a` pour un spin |
+
+Paramètres : `J`, `T2I`, `T2S`, `t1anim` (¹H–¹³C) ; `nu`, `dnu`, `T1`, `T2` (un spin). Un jeton non reconnu est ignoré et signalé.
+
+Les blocs se déplacent au glisser-déposer ou au clavier (Maj + ← / →) ; Entrée règle un bloc, Suppr l'efface, Ctrl+Z / Ctrl+Maj+Z annulent et rétablissent.
 
 ## Modèle physique et limites
 

@@ -116,3 +116,11 @@ header{position:sticky}
 .rt-article{border-color:var(--acc);color:var(--acc)}
 .chap.full.on{display:block;max-width:860px;margin:0 auto}
 .dg{display:block;width:100%;margin:6px 0 2px}
+.tl .blk{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.tl .blk.drag{opacity:.4}
+.tl .blk.dropL{box-shadow:inset 4px 0 0 var(--acc)}.tl .blk.dropR{box-shadow:inset -4px 0 0 var(--acc)}
+.tl .blk:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.blkops{margin-top:8px}
+button:disabled{opacity:.45;cursor:default}
+.linkbox{width:100%;font:inherit;font-size:12.5px;padding:6px 8px;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+#u_msg:empty,#q_msg:empty{display:none}

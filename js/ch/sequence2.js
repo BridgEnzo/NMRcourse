@@ -1,5 +1,6 @@
 import { $, C, H, nf, nt, col, tex, sphere, dragView, plot, slider, coalesce, setup, dash, text } from '../core.js';
 import { seqDiagram, pickable } from '../diagram.js';
+import { hashParts, writeHash, queryString, shareURL, store, stored, parseQuery, encPhase, decPhase, num, undoStack, chipControls, blockOpsHTML, wireBlockOps, undoKeys, copyLink } from '../seqedit.js';
 import { run, computeFID, spectrum, referenceSequence, observables, metric, compute2D, BASIS, IDX, FRAME_STRIDE, DEFAULT_PARAMS } from '../engine2.js';
 
 // ---------------------------------------------------------------------
@@ -166,8 +167,78 @@ function verdict() {
   }
   return t;
 }
+// ---------------------------------------------------------------------
+//  Lien partageable : #sequence2?seq=H90x,d1.786,H180x+C180x,…,aC&J=140…
+//  impulsion H|C + angle + phase (x, y, -x, -y, pNNN), simultanées reliées par +,
+//  dNNN délai (ms), gNNN gradient (aire), t1 / t0.5, aH|aC (+ d = découplé)
+// ---------------------------------------------------------------------
+const ID = 'sequence2', KEY = 'rmnv.' + ID;
+const PKEYS = { J: [50, 300], T2I: [0.01, 10], T2S: [0.01, 10], t1anim: [0, 50] };
+const sliders = {};
+function encBlock(b) {
+  if (b.type === 'pulse') return [b.I && `H${+b.I.angle}${encPhase(b.I.phase)}`, b.S && `C${+b.S.angle}${encPhase(b.S.phase)}`].filter(Boolean).join('+');
+  if (b.type === 'delay') return 'd' + +(+b.ms).toFixed(3);
+  if (b.type === 'grad') return 'g' + +(+b.area).toFixed(2);
+  if (b.type === 't1') return b.frac === 0.5 ? 't0.5' : 't1';
+  return 'a' + (b.obs === 'S' ? 'C' : 'H') + (b.dec ? 'd' : '');
+}
+function decBlock(t) {
+  let m;
+  if ((m = /^d(.+)$/.exec(t))) { const v = num(m[1], 0, 1000); return isNaN(v) ? null : del(v); }
+  if ((m = /^g(.+)$/.exec(t))) { const v = num(m[1], -5, 5); return isNaN(v) ? null : grd(v); }
+  if ((m = /^t(1|0\.5)$/.exec(t))) return t1b(+m[1]);
+  if ((m = /^a([HC])(d?)$/.exec(t))) return acq(m[1] === 'C' ? 'S' : 'I', !!m[2]);
+  const out = { type: 'pulse', I: null, S: null };
+  for (const p of t.split('+')) {
+    m = /^([HC])(-?\d+(?:\.\d+)?)(.*)$/.exec(p); if (!m) return null;
+    const angle = num(m[2], -720, 720), phase = decPhase(m[3]), k = m[1] === 'H' ? 'I' : 'S';
+    if (isNaN(angle) || isNaN(phase) || out[k]) return null;
+    out[k] = { angle, phase };
+  }
+  return out;
+}
+function query() {
+  const q = { seq: s.blocks.map(encBlock).join(',') };
+  for (const k in PKEYS) q[k] = +(+s.p[k]).toFixed(4);
+  return q;
+}
+/** charge une séquence ; renvoie le nombre d'éléments ignorés */
+function load(q) {
+  let bad = 0;
+  if (q.seq != null) {
+    const bl = [];
+    q.seq.split(',').filter(Boolean).slice(0, 64).forEach(t => { const b = decBlock(t.trim()); if (b) bl.push(b); else bad++; });
+    s.blocks = bl; s.sel = -1;
+  }
+  for (const k in PKEYS) if (q[k] != null) {
+    const v = num(q[k], ...PKEYS[k]);
+    if (isNaN(v)) bad++; else { s.p[k] = v; if (sliders[k]) sliders[k].set(v); }
+  }
+  return bad;
+}
+let lastQ = '';
+function persist() {
+  if (!R || !R.classList.contains('on')) return;
+  const q = query(); lastQ = queryString(q);
+  writeHash(ID, q); store(KEY, lastQ);
+}
+const msg = h => { $('#u_msg', R).innerHTML = h; };
+
+// --- annuler / rétablir, opérations sur les blocs ---
+const hist = undoStack(() => JSON.stringify(s.blocks), v => { s.blocks = JSON.parse(v); s.sel = -1; renderTL(); upd(); }, () => {
+  $('#u_un', R).disabled = !hist.canUndo; $('#u_re', R).disabled = !hist.canRedo;
+});
+function mutate(fn) { hist.push(); fn(); renderTL(); upd(); }
+const ops = {
+  pick: i => pick(i),
+  del: i => mutate(() => { s.blocks.splice(i, 1); s.sel = -1; }),
+  move: (i, j) => { if (j < 0 || j >= s.blocks.length || i === j) return; mutate(() => { const [b] = s.blocks.splice(i, 1); s.blocks.splice(j, 0, b); s.sel = j; }); },
+  dup: i => { if (!s.blocks[i] || s.blocks[i].type === 'acq') return; mutate(() => { s.blocks.splice(i + 1, 0, JSON.parse(JSON.stringify(s.blocks[i]))); s.sel = i + 1; }); },
+};
+let snap = false; // un seul instantané d'annulation par réglage continu d'un bloc
+const touch = () => { if (!snap) { hist.push(); snap = true; } };
 function renderTL() {
-  $('#u_tl', R).innerHTML = s.blocks.map((b, i) => `<span class="blk" data-i="${i}" role="button" tabindex="0">${label(b)}<span class="x" data-del="${i}" aria-label="supprimer">✕</span></span>`).join('') || '<span class="empty">Ajoute des blocs.</span>';
+  $('#u_tl', R).innerHTML = s.blocks.map((b, i) => `<span class="blk" data-i="${i}" role="button" tabindex="0" aria-label="bloc ${i + 1} : ${label(b)} (Entrée : régler, Maj+flèches : déplacer, Suppr : supprimer)">${label(b)}<span class="x" data-del="${i}" aria-hidden="true">✕</span></span>`).join('') || '<span class="empty">Ajoute des blocs.</span>';
   renderEd();
 }
 function seg(id, opts, cur, cb) {
@@ -177,42 +248,49 @@ function seg(id, opts, cur, cb) {
 }
 function renderEd() {
   const e = s.blocks[s.sel], el = $('#u_ed', R);
-  if (!e) { el.innerHTML = '<p class="note">Touche un bloc pour le régler.</p>'; return; }
+  snap = false;
+  if (!e) { el.innerHTML = '<p class="note">Touche un bloc pour le régler, ou fais-le glisser pour le déplacer.</p>'; return; }
   if (e.type === 'pulse') {
     const ch = e.I && e.S ? 'IS' : e.I ? 'I' : 'S', a = (e.I || e.S).angle;
     el.innerHTML = `<div class="seg" id="u_ech"></div><div class="sl"><label for="u_ea">angle</label><input id="u_ea" type="range" min="0" max="360" step="1" value="${a}"><output id="u_eao">${Math.round(a)}°</output></div><div class="seg" id="u_ep1"></div><div class="seg" id="u_ep2" style="margin-top:6px"></div>`;
     seg('#u_ech', [['I', '¹H'], ['S', '¹³C'], ['IS', '¹H + ¹³C']], ch, v => {
+      touch();
       const ang = (e.I || e.S).angle, p1 = (e.I || e.S).phase;
       e.I = v.includes('I') ? { angle: ang, phase: e.I ? e.I.phase : p1 } : null;
       e.S = v.includes('S') ? { angle: ang, phase: e.S ? e.S.phase : p1 } : null;
       renderTL(); upd();
     });
     const ua = coalesce(() => upd());
-    $('#u_ea', R).oninput = ev => { const v = +ev.target.value; if (e.I) e.I.angle = v; if (e.S) e.S.angle = v; $('#u_eao', R).textContent = v + '°'; ua(); };
-    if (e.I) seg('#u_ep1', [0, 90, 180, 270].map(p => [p, '¹H ' + phn(p)]), e.I.phase, v => { e.I.phase = +v; renderEd(); upd(); });
-    if (e.S) seg('#u_ep2', [0, 90, 180, 270].map(p => [p, '¹³C ' + phn(p)]), e.S.phase, v => { e.S.phase = +v; renderEd(); upd(); });
+    $('#u_ea', R).onchange = () => { snap = false; };
+    $('#u_ea', R).oninput = ev => { touch(); const v = +ev.target.value; if (e.I) e.I.angle = v; if (e.S) e.S.angle = v; $('#u_eao', R).textContent = v + '°'; ua(); };
+    if (e.I) seg('#u_ep1', [0, 90, 180, 270].map(p => [p, '¹H ' + phn(p)]), e.I.phase, v => { touch(); e.I.phase = +v; renderEd(); upd(); });
+    if (e.S) seg('#u_ep2', [0, 90, 180, 270].map(p => [p, '¹³C ' + phn(p)]), e.S.phase, v => { touch(); e.S.phase = +v; renderEd(); upd(); });
   } else if (e.type === 'delay') {
     el.innerHTML = `<div class="sl"><label for="u_ed">durée</label><input id="u_ed" type="range" min="0" max="8" step="0.01" value="${e.ms}"><output id="u_edo">${nt(+e.ms)} ms</output></div>
       <div class="btns"><button data-j="4">1/(4J)</button><button data-j="2">1/(2J)</button><button data-j="1">1/J</button></div>`;
     const ud = coalesce(() => upd());
-    const set = v => { e.ms = v; $('#u_ed', R).value = v; $('#u_edo', R).textContent = nt(v) + ' ms'; ud(); };
+    $('#u_ed', R).onchange = () => { snap = false; };
+    const set = v => { touch(); e.ms = v; $('#u_ed', R).value = v; $('#u_edo', R).textContent = nt(v) + ' ms'; ud(); };
     $('#u_ed', R).oninput = ev => set(+ev.target.value);
-    el.querySelectorAll('[data-j]').forEach(b => { b.onclick = () => set(+(1000 / (s.p.J * +b.dataset.j)).toFixed(3)); });
+    el.querySelectorAll('[data-j]').forEach(b => { b.onclick = () => (snap = false, set(+(1000 / (s.p.J * +b.dataset.j)).toFixed(3))); });
   } else if (e.type === 't1') {
     el.innerHTML = `<div class="seg" id="u_et"></div><div class="sl"><label for="u_t1a">t₁ animé</label><input id="u_t1a" type="range" min="0" max="12" step="0.1" value="${s.p.t1anim}"><output id="u_t1ao">${nt(s.p.t1anim, 1)} ms</output></div>
       <p class="note">t₁ est la durée incrémentée : la carte 2D répète la séquence pour ${NI} valeurs de t₁. Le curseur ne règle que la valeur montrée pendant l'animation.</p>`;
-    seg('#u_et', [['1', 't₁ entier'], ['0.5', 't₁/2']], e.frac === 0.5 ? '0.5' : '1', v => { e.frac = +v; renderTL(); upd(); });
+    seg('#u_et', [['1', 't₁ entier'], ['0.5', 't₁/2']], e.frac === 0.5 ? '0.5' : '1', v => { touch(); e.frac = +v; renderTL(); upd(); });
     const ut = coalesce(() => { simulate(); s.fi = res.frames.length - 1; draw(); });
     $('#u_t1a', R).oninput = ev => { s.p.t1anim = +ev.target.value; $('#u_t1ao', R).textContent = nt(s.p.t1anim, 1) + ' ms'; ut(); };
   } else if (e.type === 'grad') {
     el.innerHTML = `<div class="sl"><label for="u_eg">aire</label><input id="u_eg" type="range" min="-2" max="2" step="0.05" value="${e.area}"><output id="u_ego">${nt(+e.area)}</output></div>`;
     const ug = coalesce(() => upd());
-    $('#u_eg', R).oninput = ev => { e.area = +ev.target.value; $('#u_ego', R).textContent = nt(e.area); ug(); };
+    $('#u_eg', R).onchange = () => { snap = false; };
+    $('#u_eg', R).oninput = ev => { touch(); e.area = +ev.target.value; $('#u_ego', R).textContent = nt(e.area); ug(); };
   } else {
     el.innerHTML = `<div class="seg" id="u_eo"></div><div class="seg" id="u_edc" style="margin-top:6px"></div>`;
-    seg('#u_eo', [['I', 'détecter ¹H'], ['S', 'détecter ¹³C']], e.obs, v => { e.obs = v; renderTL(); upd(); });
-    seg('#u_edc', [['0', 'sans découplage'], ['1', 'avec découplage']], e.dec ? 1 : 0, v => { e.dec = v === '1'; renderTL(); upd(); });
+    seg('#u_eo', [['I', 'détecter ¹H'], ['S', 'détecter ¹³C']], e.obs, v => { touch(); e.obs = v; renderTL(); upd(); });
+    seg('#u_edc', [['0', 'sans découplage'], ['1', 'avec découplage']], e.dec ? 1 : 0, v => { touch(); e.dec = v === '1'; renderTL(); upd(); });
   }
+  el.insertAdjacentHTML('beforeend', blockOpsHTML(s.sel, s.blocks.length, e.type !== 'acq'));
+  wireBlockOps(el, s.sel, ops);
 }
 function upd(reset = false) {
   simulate();
@@ -227,6 +305,7 @@ function upd(reset = false) {
   $('#u_v', R).innerHTML = verdict();
   draw();
   schedule2D();
+  persist();
 }
 /** sélectionne un bloc et rejoue la séquence à partir de lui */
 function pick(i) {
@@ -257,6 +336,8 @@ export default {
     <div class="tl" id="u_tl"></div>
     <div id="u_ed"></div>
     <div class="btns"><button class="pri" id="u_an">▶ Jouer la séquence</button><select id="u_pre" aria-label="séquences types"><option value="">Séquences types…</option></select></div>
+    <div class="btns"><button id="u_un" disabled title="Ctrl+Z">↶ Annuler</button><button id="u_re" disabled title="Ctrl+Maj+Z">↷ Rétablir</button><button id="u_sh">Partager le lien</button></div>
+    <p class="note" id="u_msg" aria-live="polite"></p>
     <details><summary>Paramètres du système ¹H–¹³C</summary>
       <div class="ctrl">
         <div class="sl"><label for="u_J">J (¹H–¹³C)</label><input id="u_J" type="range" min="100" max="220" step="1"><output id="u_Jo"></output></div>
@@ -294,10 +375,11 @@ export default {
     R = root;
     const pre = $('#u_pre', R);
     pre.innerHTML += Object.keys(PRESETS).map(k => `<option>${k}</option>`).join('');
-    pre.onchange = () => { if (!pre.value) return; s.blocks = PRESETS[pre.value](s.p.J); s.sel = -1; pre.value = ''; renderTL(); upd(true); s.play = true; btn(); };
+    pre.onchange = () => { if (!pre.value) return; hist.push(); s.blocks = PRESETS[pre.value](s.p.J); s.sel = -1; pre.value = ''; renderTL(); upd(true); s.play = true; btn(); };
     $('#u_pal', R).onclick = e => {
       const t = e.target.closest('[data-a]'); if (!t) return;
       const v = t.dataset.a, ai = s.blocks.findIndex(b => b.type === 'acq');
+      hist.push();
       if (v === 'acq') { if (ai < 0) s.blocks.push(acq('S', false)); s.sel = s.blocks.length - 1; }
       else {
         const b = v === 'd' ? del(q(s.p.J)) : v === 'g' ? grd(1) : v === 't1' ? t1b(1) : pul(v.split(',')[0], +v.split(',')[1]);
@@ -305,23 +387,34 @@ export default {
       }
       renderTL(); upd();
     };
-    $('#u_tl', R).onclick = e => {
-      const d = e.target.closest('[data-del]');
-      if (d) { s.blocks.splice(+d.dataset.del, 1); s.sel = -1; renderTL(); upd(); return; }
-      const b = e.target.closest('.blk'); if (b) pick(+b.dataset.i);
-    };
+    chipControls($('#u_tl', R), ops);
+    $('#u_un', R).onclick = () => hist.undo();
+    $('#u_re', R).onclick = () => hist.redo();
+    undoKeys(R, hist);
+    $('#u_sh', R).onclick = () => { persist(); copyLink(shareURL(ID, query()), $('#u_msg', R)); };
     pickable($('#u_dg', R), () => dg, pick);
     $('#u_an', R).onclick = () => { s.play = !s.play; if (s.play && s.fi >= res.frames.length - 1) s.fi = 0; btn(); };
     const u = coalesce(() => upd());
-    slider(R, 'u_J', s.p, 'J', v => Math.round(v) + ' Hz', u);
-    slider(R, 'u_T2I', s.p, 'T2I', v => nt(v) + ' s', u);
-    slider(R, 'u_T2S', s.p, 'T2S', v => nt(v) + ' s', u);
+    sliders.J = slider(R, 'u_J', s.p, 'J', v => Math.round(v) + ' Hz', u);
+    sliders.T2I = slider(R, 'u_T2I', s.p, 'T2I', v => nt(v) + ' s', u);
+    sliders.T2S = slider(R, 'u_T2S', s.p, 'T2S', v => nt(v) + ' s', u);
+    // séquence de départ : le lien s'il y en a un, sinon la dernière séquence de ce navigateur
+    const hp = hashParts();
+    const ignored = n => n ? ` ${n} élément${n > 1 ? 's' : ''} non reconnu${n > 1 ? 's' : ''}, ignoré${n > 1 ? 's' : ''}.` : '';
+    if (hp.id === ID && hp.q.seq != null) msg('Séquence chargée depuis le lien.' + ignored(load(hp.q)));
+    else { const st = stored(KEY); if (st) msg('Ta dernière séquence a été restaurée.' + ignored(load(parseQuery(st)))); }
+    window.addEventListener('hashchange', () => {
+      const h = hashParts();
+      if (h.id !== ID || h.q.seq == null || queryString(h.q) === lastQ) return;
+      hist.push(); const n = load(h.q); renderTL(); upd(true);
+      msg('Séquence chargée depuis le lien.' + ignored(n));
+    });
     [$('#u_h', R), $('#u_c', R)].forEach(cv => dragView(cv, () => res && draw()));
     renderTL();
     simulate(); s.fi = 0;
     this._first = true;
   },
-  draw() { if (this._first) { this._first = false; upd(true); } else { draw(); draw2D(); } },
+  draw() { if (this._first) { this._first = false; upd(true); } else { draw(); draw2D(); persist(); } },
   tick(dt) {
     if (!s.play || !res) return;
     s.fi = Math.min(res.frames.length - 1, s.fi + Math.max(1, Math.round(dt * 60)));

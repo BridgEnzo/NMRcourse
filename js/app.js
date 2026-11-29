@@ -64,7 +64,7 @@ function build() {
 }
 
 function show() {
-  const id = (location.hash || '').slice(1);
+  const id = (location.hash || '').slice(1).split('?')[0];
   const c = CH.find(x => x.id === id) || CH[0];
   if (cur === c) return;
   cur = c;
