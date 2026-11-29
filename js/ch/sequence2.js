@@ -1,4 +1,5 @@
 import { $, C, H, nf, nt, col, tex, sphere, dragView, plot, slider, coalesce, setup, dash, text } from '../core.js';
+import { seqDiagram, pickable } from '../diagram.js';
 import { run, computeFID, spectrum, referenceSequence, observables, metric, compute2D, BASIS, IDX, FRAME_STRIDE, DEFAULT_PARAMS } from '../engine2.js';
 
 // ---------------------------------------------------------------------
@@ -118,6 +119,15 @@ function verdict2D() {
   if (mx < 0.05 * NI) t += ' <span class="note">(signal très faible : regarde le verdict 1D ci-dessus)</span>';
   $('#u_2dv', R).innerHTML = t + ` <span class="note">${NI} incréments de t₁ (Δt₁ = ${nt(1000 / map.sw1, 2)} ms), méthode States, apodisation cos², module.</span>`;
 }
+// --- diagramme de séquence ---
+function jLabel(ms) {
+  for (const [n, l] of [[4, '1/(4J)'], [2, '1/(2J)'], [1, '1/J']]) { const v = 1000 / (s.p.J * n); if (Math.abs(ms - v) < 0.02 * v) return l; }
+  return nt(ms) + ' ms';
+}
+const items = () => s.blocks.map(b => b.type === 'pulse' ? { type: 'pulse', ch: { H: b.I, C: b.S } }
+  : b.type === 'delay' ? { type: 'delay', label: jLabel(+b.ms) }
+  : b.type === 'acq' ? { type: 'acq', obs: b.obs === 'S' ? 'C' : 'H', dec: b.dec } : b);
+let dg = null;
 function vec(f, sp, c) { const b = (sp * 2 + c) * FRAME_STRIDE; return [f.v[b], f.v[b + 1], f.v[b + 2]]; }
 function draw() {
   const c = C(), f = res.frames[Math.min(s.fi, res.frames.length - 1)], e = s.blocks[f.ev];
@@ -132,6 +142,7 @@ function draw() {
     plot($('#u_s', R), [{ pts: done ? pts : [], color: c.acc, w: 2 }], { xmin: spec.f[0], xmax: spec.f[spec.f.length - 1], rev: true, ymin: -1.2, ymax: 4.4, title: `spectre ${s.blocks[res.acqIdx].obs === 'S' ? '¹³C' : '¹H'} (1 = 90° directe)`, xlabel: '← Hz' });
   } else plot($('#u_s', R), [], { xmin: 0, xmax: 1, ymin: 0, ymax: 1, title: 'pas d\'acquisition' });
   R.querySelectorAll('#u_tl .blk').forEach(el => { const i = +el.dataset.i; el.classList.toggle('cur', i === f.ev); el.classList.toggle('sel', i === s.sel); });
+  dg = seqDiagram($('#u_dg', R), items(), { lanes: s.blocks.some(b => b.type === 'grad') ? ['H', 'C', 'G'] : ['H', 'C'], cur: { i: f.ev, frac: f.frac }, sel: s.sel });
   R.querySelectorAll('#u_log li').forEach(el => el.classList.toggle('cur', +el.dataset.i === f.ev));
   const st = f.ev < 0 ? res.before[0] : (res.after[f.ev] || res.before[f.ev]);
   tex($('#u_l', R), String.raw`${f.ev < 0 ? '\\text{équilibre}' : '\\text{après }' + (f.ev + 1)}:\quad\sigma=${st ? poTex(st.c) : '0'}`);
@@ -217,6 +228,12 @@ function upd(reset = false) {
   draw();
   schedule2D();
 }
+/** sélectionne un bloc et rejoue la séquence à partir de lui */
+function pick(i) {
+  s.sel = i; renderEd();
+  let k = res.frames.findIndex(f => f.ev === i); if (k < 0) k = res.frames.length - 1;
+  s.fi = Math.max(0, k - 1); s.play = true; btn(); draw();
+}
 const btn = () => { $('#u_an', R).textContent = s.play ? '⏸ Pause' : '▶ Jouer la séquence'; };
 
 export default {
@@ -229,6 +246,7 @@ export default {
   </div>
   <canvas id="u_s" style="height:120px;margin-top:4px"></canvas>
   <div class="live" id="u_l"></div>
+  <canvas id="u_dg" class="dg" aria-label="diagramme de la séquence (cliquer un bloc pour le régler)"></canvas>
   <div class="ctrl">
     <div class="pal" id="u_pal">
       <button class="p90" data-a="I,90">90° ¹H</button><button class="p180" data-a="I,180">180° ¹H</button>
@@ -252,6 +270,7 @@ export default {
   <h2>Concevoir une séquence hétéronucléaire</h2>
   <p>Ici, le système est un couple <b>¹H–¹³C</b> lié par un couplage J (un groupe CH). Le calcul est exact : matrice densité 4×4, impulsions sur l'un, l'autre ou les deux canaux, délais avec déplacements chimiques, couplage et relaxation, gradients sur 64 tranches de l'échantillon.</p>
   <p>Chaque sphère montre l'aimantation d'un noyau et ses deux composantes selon l'état du partenaire (bleu : α, rouge : β), exactement comme aux chapitres {{ch:couplage}} et {{ch:inept}}. L'équation vivante donne la matrice densité en <b>opérateurs produits</b> (chapitre {{ch:operateurs}}) après le bloc en cours.</p>
+  <p>Le <b>diagramme</b> a une ligne par canal (¹H, ¹³C, et G<sub>z</sub> dès qu'il y a un gradient), comme dans les articles : 90° = rectangle fin plein, 180° = rectangle large vide, bande grise = découplage pendant l'acquisition, zone bleue = période t₁. Les délais égaux à 1/(4J), 1/(2J) ou 1/J sont nommés ainsi : c'est la façon dont on lit une séquence publiée.</p>
   <p id="u_v" class="try"></p>
   <div id="u_2dbox" hidden>
     <h3>Carte 2D</h3>
@@ -289,11 +308,9 @@ export default {
     $('#u_tl', R).onclick = e => {
       const d = e.target.closest('[data-del]');
       if (d) { s.blocks.splice(+d.dataset.del, 1); s.sel = -1; renderTL(); upd(); return; }
-      const b = e.target.closest('.blk'); if (!b) return;
-      s.sel = +b.dataset.i; renderEd();
-      let k = res.frames.findIndex(f => f.ev === s.sel); if (k < 0) k = res.frames.length - 1;
-      s.fi = Math.max(0, k - 1); s.play = true; btn(); draw();
+      const b = e.target.closest('.blk'); if (b) pick(+b.dataset.i);
     };
+    pickable($('#u_dg', R), () => dg, pick);
     $('#u_an', R).onclick = () => { s.play = !s.play; if (s.play && s.fi >= res.frames.length - 1) s.fi = 0; btn(); };
     const u = coalesce(() => upd());
     slider(R, 'u_J', s.p, 'J', v => Math.round(v) + ' Hz', u);

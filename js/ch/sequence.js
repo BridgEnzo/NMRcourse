@@ -1,3 +1,4 @@
+import { seqDiagram, pickable } from '../diagram.js';
 import { $, C, H, nf, nt, col, tex, sphere, dragView, plot, slider, lorentz, coalesce, DEG, TAU } from '../core.js';
 
 // ---------------------------------------------------------------------
@@ -120,6 +121,9 @@ function verdict() {
 }
 
 // --- dessin ---
+const items = () => s.blocks.map(b => b.t === 'p' ? { type: 'pulse', ch: { H: { angle: b.a, phase: b.ph } } }
+  : b.t === 'd' ? { type: 'delay', label: `${nt(b.s)} s` } : { type: 'acq', obs: 'H' });
+let dg = null;
 function curBlock() { const f = sim.frames[Math.min(s.fi, sim.frames.length - 1)]; return f ? f.bi : -1; }
 function draw() {
   const c = C(), fr = sim.frames[Math.min(s.fi, sim.frames.length - 1)];
@@ -135,6 +139,7 @@ function draw() {
   // timeline
   R.querySelectorAll('#q_tl .blk').forEach(el => { const i = +el.dataset.i; el.classList.toggle('cur', i === bi); el.classList.toggle('sel', i === s.sel); });
   R.querySelectorAll('#q_log li').forEach(el => el.classList.toggle('cur', +el.dataset.i === bi));
+  dg = seqDiagram($('#q_dg', R), items(), { lanes: ['H'], cur: { i: bi, frac: fr.f }, sel: s.sel });
   eq(bi, fr);
 }
 function eq(bi, fr) {
@@ -183,6 +188,11 @@ function update(resetFrame = true) {
   $('#q_v', R).innerHTML = verdict();
   draw();
 }
+function pick(i) {
+  s.sel = i; renderEditor();
+  let k = sim.frames.findIndex(f => f.bi === i); if (k < 0) k = sim.frames.length - 1;
+  s.fi = k; s.play = true; btn(); draw();
+}
 const btn = () => { $('#q_an', R).textContent = s.play ? '⏸ Pause' : '▶ Jouer la séquence'; };
 
 export default {
@@ -192,6 +202,7 @@ export default {
   <canvas id="q_s" style="aspect-ratio:1.5/1"></canvas><p class="cap">violet : aimantation nette · couleurs : isochromats (oriente la sphère au doigt)</p>
   <div class="row2"><canvas id="q_f" style="height:110px"></canvas><canvas id="q_p" style="height:110px"></canvas></div>
   <div class="live" id="q_l"></div>
+  <canvas id="q_dg" class="dg" aria-label="diagramme de la séquence (cliquer un bloc pour le régler)"></canvas>
   <div class="ctrl">
     <div class="pal" id="q_pal">
       <button class="p90" data-add="90,0">90°ₓ</button><button class="p90" data-add="90,90">90°ᵧ</button>
@@ -215,6 +226,7 @@ export default {
 <div class="txt">
   <h2>Construire sa séquence, et voir ce qu'elle fait</h2>
   <p>Assemble des blocs : impulsions, délais, acquisition. Chaque bloc est une des opérations des chapitres précédents. Pendant la lecture, l'équation sous le dessin est celle du bloc en cours, avec ses vraies valeurs : la <b>matrice de rotation</b> pour une impulsion (chapitre {{ch:impulsion}}), la <b>précession et la relaxation</b> pour un délai (chapitres {{ch:fid}} et {{ch:relaxation}}), la <b>transformée de Fourier</b> pour l'acquisition (chapitre {{ch:fourier}}).</p>
+  <p>Sous l'équation, le <b>diagramme de séquence</b> utilise la notation des articles et des manuels : une ligne par canal, le temps de gauche à droite, un rectangle fin et plein pour une 90°, un rectangle large et vide pour une 180°, la phase écrite au-dessus, la FID à la fin. Le trait orange suit la lecture ; un clic sur un bloc le sélectionne. L'échelle est schématique : une impulsion dure quelques µs, un délai bien plus.</p>
   <p id="q_v" class="try"></p>
   <h3>Ce que fait ta séquence, bloc par bloc</h3>
   <ol class="log" id="q_log"></ol>
@@ -247,11 +259,9 @@ export default {
     $('#q_tl', R).addEventListener('click', e => {
       const del = e.target.closest('[data-del]');
       if (del) { s.blocks.splice(+del.dataset.del, 1); s.sel = -1; renderTimeline(); update(); return; }
-      const b = e.target.closest('.blk'); if (!b) return;
-      s.sel = +b.dataset.i; renderEditor();
-      const i = s.sel; let k = sim.frames.findIndex(f => f.bi === i); if (k < 0) k = sim.frames.length - 1;
-      s.fi = k; s.play = true; btn(); draw();
+      const b = e.target.closest('.blk'); if (b) pick(+b.dataset.i);
     });
+    pickable($('#q_dg', R), () => dg, pick);
     $('#q_an', R).addEventListener('click', () => { s.play = !s.play; if (s.play && s.fi >= sim.frames.length - 1) s.fi = 0; btn(); });
     $('#q_iso', R).addEventListener('click', e => { s.iso = !s.iso; e.target.classList.toggle('sel', s.iso); draw(); });
     const u = coalesce(() => update(false));

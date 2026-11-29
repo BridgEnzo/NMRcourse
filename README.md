@@ -22,8 +22,8 @@ Une application web pour **comprendre la RMN par l'image**, pensée pour des ét
 | 12 | INEPT | la séquence étape par étape sur ¹H et ¹³C, gain (γH/γC)·sin(2πJτ) |
 | 13 | DEPT | intensité n·sin θ·cos^(n−1) θ des CH, CH₂, CH₃ ; DEPT-45/90/135 |
 | 14 | RMN 2D | FID incrémentés, interférogramme, carte avec pics diagonaux et croisés |
-| 15 | Concevoir : un spin | blocs impulsions/délais/acquisition, isochromats, équation du bloc en cours, diagnostic |
-| 16 | Concevoir : ¹H–¹³C | matrice densité 4×4 exacte, impulsions par canal, gradients, découplage, bloc t₁ et carte 2D (HSQC), opérateurs produits à chaque bloc, défis |
+| 15 | Concevoir : un spin | diagramme de séquence cliquable, blocs impulsions/délais/acquisition, isochromats, équation du bloc en cours, diagnostic |
+| 16 | Concevoir : ¹H–¹³C | diagramme ¹H/¹³C/Gz cliquable, matrice densité 4×4 exacte, impulsions par canal, gradients, découplage, bloc t₁ et carte 2D (HSQC), opérateurs produits à chaque bloc, défis |
 | 17 | Bibliographie | manuels commentés (Levitt, Keeler, Claridge, Ernst–Bodenhausen–Wokaun, Canet en français), cours gratuits, articles fondateurs avec DOI |
 
 Chaque chapitre se termine par ses références (vérifiées : auteurs, revue, volume, pages, DOI), définies dans `js/refs.js`.
@@ -52,6 +52,7 @@ index.html            page unique
 css/app.css           styles (thème clair et sombre)
 js/app.js             navigation entre chapitres, boucle d'animation
 js/core.js            outils communs : couleurs, KaTeX, sphère de Bloch, graphiques, curseurs
+js/diagram.js         diagramme de séquence (notation des articles), partagé par INEPT et les concepteurs
 js/engine2.js         moteur à deux spins (matrice densité 4×4, isochromats, gradients, FID)
 js/ch/*.js            un fichier par chapitre : texte (HTML), dessins, équations vivantes
 tests/                tests physiques du moteur (npm test)

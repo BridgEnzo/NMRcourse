@@ -1,10 +1,11 @@
 import { $, C, H, nf, nt, col, tex, setup, arrow, text, plot, slider, lorentz, coalesce, TAU } from '../core.js';
 import { run, FRAME_STRIDE, DEFAULT_PARAMS } from '../engine2.js';
+import { seqDiagram, pickable } from '../diagram.js';
 
 const G = 0.2514; // γC/γH
 const s = { tau: 1.79, J: 140, step: 0, play: false, all: false, fi: 0, end: 0 };
 let sim = null;
-let R, stau;
+let R, stau, dg = null;
 const STEPS = [
   { b: 'Équilibre', d: String.raw`\sigma_0=\hat I_z+\tfrac{\gamma_C}{\gamma_H}\hat S_z=\hat I_z+0{,}25\,\hat S_z`, t: "Les deux noyaux sont polarisés selon z, mais le ¹³C quatre fois moins que le ¹H (rapport des γ). C'est cette faiblesse que l'INEPT va contourner." },
   { b: '90°ₓ (¹H)', d: String.raw`\hat I_z\xrightarrow{90^\circ_x(\hat I)}-\hat I_y`, t: "L'aimantation du ¹H est couchée sur −y. Le ¹³C n'est pas touché." },
@@ -20,6 +21,7 @@ function simulate() {
   const P = (I, S) => ({ type: 'pulse', I, S });
   const seq = { events: [P({ angle: 90, phase: 0 }, null), { type: 'delay', ms: s.tau }, P({ angle: 180, phase: 0 }, { angle: 180, phase: 0 }), { type: 'delay', ms: s.tau }, P({ angle: 90, phase: 90 }, { angle: 90, phase: 0 }), { type: 'acq', obs: 'S', dec: false }] };
   sim = run(seq, p, { record: true });
+  sim.items = seq.events.map(e => e.type === 'pulse' ? { type: 'pulse', ch: { H: e.I, C: e.S } } : e.type === 'delay' ? { type: 'delay', label: 'τ' } : { type: 'acq', obs: 'C', dec: false });
   sim.range = k => { // frames de l'étape k
     if (k === 0) return [0, 0];
     let a = -1, b = -1; sim.frames.forEach((f, i) => { if (f.ev === k - 1) { if (a < 0) a = i; b = i; } });
@@ -57,6 +59,8 @@ function draw() {
   const c = C(), f = sim.frames[Math.min(s.fi, sim.frames.length - 1)];
   panel($('#i_h', R), '¹H', [vec(f, 0, 0), vec(f, 0, 1)], '¹³C');
   panel($('#i_c', R), '¹³C', [vec(f, 1, 0), vec(f, 1, 1)], '¹H');
+  // diagramme : le curseur suit l'animation, le bloc de l'étape en cours est surligné
+  dg = seqDiagram($('#i_dg', R), sim.items, { lanes: ['H', 'C'], cur: { i: f.ev, frac: f.frac }, sel: s.step - 1 });
   // étapes
   R.querySelectorAll('#i_steps button').forEach((b, k) => b.classList.toggle('sel', k === s.step));
   const S = STEPS[s.step];
@@ -91,6 +95,7 @@ export default {
     <div><canvas id="i_h" class="sq"></canvas></div>
     <div><canvas id="i_c" class="sq"></canvas></div>
   </div>
+  <canvas id="i_dg" class="dg" aria-label="diagramme de la séquence INEPT (cliquer un bloc pour aller à l'étape)"></canvas>
   <div class="steps" id="i_steps"></div>
   <p class="stepx" id="i_txt"></p>
   <div class="live" id="i_l"></div>
@@ -125,6 +130,7 @@ export default {
     slider(R, 'i_J', s, 'J', v => Math.round(v) + ' Hz', re);
     $('#i_opt', R).addEventListener('click', () => { stau.set(+(250 / s.J).toFixed(2)); re(); });
     $('#i_an', R).addEventListener('click', () => { s.all = true; goStep(1, true); });
+    pickable($('#i_dg', R), () => dg, i => { s.all = false; goStep(i + 1, true); });
     simulate();
   },
   draw,

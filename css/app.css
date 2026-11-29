@@ -115,3 +115,4 @@ header{position:sticky}
 .rt{display:inline-block;font-size:11px;border-radius:8px;padding:0 6px;margin-right:4px;border:1px solid var(--line);color:var(--mut);vertical-align:1px}
 .rt-article{border-color:var(--acc);color:var(--acc)}
 .chap.full.on{display:block;max-width:860px;margin:0 auto}
+.dg{display:block;width:100%;margin:6px 0 2px}
