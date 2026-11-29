@@ -1,5 +1,5 @@
-import { $, C, H, nf, nt, col, tex, sphere, dragView, plot, slider, coalesce } from '../core.js';
-import { run, computeFID, spectrum, referenceSequence, observables, metric, BASIS, IDX, FRAME_STRIDE, DEFAULT_PARAMS } from '../engine2.js';
+import { $, C, H, nf, nt, col, tex, sphere, dragView, plot, slider, coalesce, setup, dash, text } from '../core.js';
+import { run, computeFID, spectrum, referenceSequence, observables, metric, compute2D, BASIS, IDX, FRAME_STRIDE, DEFAULT_PARAMS } from '../engine2.js';
 
 // ---------------------------------------------------------------------
 //  Constructeur à deux spins ¹H (I) – ¹³C (S) : matrice densité 4×4 exacte
@@ -10,12 +10,14 @@ const pul = (ch, a, ph = 0, phS = 0) => ({ type: 'pulse', I: ch !== 'S' ? { angl
 const del = ms => ({ type: 'delay', ms });
 const grd = a => ({ type: 'grad', area: a });
 const acq = (obs, dec) => ({ type: 'acq', obs, dec, phase: 0 });
+const t1b = (frac = 1) => ({ type: 't1', frac });
 const q = J => +(250 / J).toFixed(3);
 const PRESETS = {
   'INEPT': J => [pul('I', 90, 0), del(q(J)), pul('IS', 180, 0, 0), del(q(J)), pul('IS', 90, 90, 0), acq('S', false)],
   'INEPT refocalisé (découplé)': J => [pul('I', 90, 0), del(q(J)), pul('IS', 180, 0, 0), del(q(J)), pul('IS', 90, 90, 0), del(q(J)), pul('IS', 180, 0, 0), del(q(J)), acq('S', true)],
   '90° directe sur ¹³C': () => [pul('S', 90, 0), acq('S', false)],
   'INEPT puis retour (type HSQC, t₁ = 0)': J => [pul('I', 90, 0), del(q(J)), pul('IS', 180, 0, 0), del(q(J)), pul('IS', 90, 90, 0), pul('IS', 90, 0, 0), del(q(J)), pul('IS', 180, 0, 0), del(q(J)), acq('I', true)],
+  'HSQC (carte 2D)': J => [pul('I', 90, 0), del(q(J)), pul('IS', 180, 0, 0), del(q(J)), pul('IS', 90, 90, 0), t1b(0.5), pul('I', 180, 0), t1b(0.5), pul('IS', 90, 0, 0), del(q(J)), pul('IS', 180, 0, 0), del(q(J)), acq('I', true)],
   'Filtre ¹³C par gradients': J => [pul('I', 90, 0), del(q(J)), pul('IS', 180, 0, 0), del(q(J)), pul('IS', 90, 90, 0), grd(1), pul('IS', 90, 0, 0), del(q(J)), pul('IS', 180, 0, 0), del(q(J)), acq('I', true)],
 };
 const s = {
@@ -38,6 +40,7 @@ function label(e) {
   }
   if (e.type === 'delay') return `τ ${nt(+e.ms)} ms`;
   if (e.type === 'grad') return `G ${nt(+e.area, 1)}`;
+  if (e.type === 't1') return e.frac === 0.5 ? 't₁/2' : 't₁';
   return `acq ${e.obs === 'S' ? 'C' : 'H'}${e.dec ? ' (déc.)' : ''}`;
 }
 // sans gradient, l'échantillon est homogène : une seule tranche suffit (calcul ~50× plus rapide)
@@ -54,6 +57,66 @@ function simulate() {
     ref = Math.max(...sr.re.map((v, k) => Math.hypot(v, sr.im[k]))) || 1;
   }
   s.fi = Math.min(s.fi, res.frames.length - 1);
+}
+// ---------------------------------------------------------------------
+//  Carte 2D : calculée seulement si la séquence contient t₁ avant l'acquisition
+// ---------------------------------------------------------------------
+const NI = 64;
+let map = null, mapTok = 0, mapTimer = null;
+const has2D = () => { const t = s.blocks.findIndex(b => b.type === 't1'), a = s.blocks.findIndex(b => b.type === 'acq'); return t >= 0 && a > t; };
+function schedule2D() {
+  clearTimeout(mapTimer);
+  const box = $('#u_2dbox', R);
+  if (!has2D()) { map = null; box.hidden = true; return; }
+  box.hidden = false;
+  $('#u_2dv', R).innerHTML = '<span class="note">calcul de la carte 2D…</span>';
+  const tok = ++mapTok;
+  mapTimer = setTimeout(() => {
+    const r = compute2D({ events: s.blocks }, P(), { ni: NI, N2: 512, apod: true });
+    if (tok !== mapTok) return;
+    map = r; draw2D(); verdict2D();
+  }, 120);
+}
+function rgb(str) { const m = str.match(/[\d.]+/g) || [80, 60, 200]; return m.slice(0, 3).map(Number); }
+function draw2D() {
+  const cv = $('#u_2d', R); if (!map || cv.offsetParent === null) return;
+  const [g, w, h] = setup(cv), c = C();
+  const L = 40, Rm = 10, T = 22, B = 30, W = w - L - Rm, Hh = h - T - B;
+  const { data, n1, n2, f1, f2 } = map;
+  let mx = 0; for (let k = 0; k < data.length; k++) if (data[k] > mx) mx = data[k];
+  const img = new ImageData(n2, n1), [ar, ag, ab] = rgb(c.acc);
+  for (let k = 0; k < n1; k++) for (let j = 0; j < n2; j++) {
+    const v = mx > 0 ? data[k * n2 + j] / mx : 0, a = v < 0.04 ? 0 : Math.sqrt(v); // seuil de 4 %, échelle racine
+    const o = (k * n2 + (n2 - 1 - j)) * 4;                                       // F2 décroissant vers la droite
+    img.data[o] = ar; img.data[o + 1] = ag; img.data[o + 2] = ab; img.data[o + 3] = Math.round(255 * a);
+  }
+  const off = document.createElement('canvas'); off.width = n2; off.height = n1; off.getContext('2d').putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = true; g.drawImage(off, L, T, W, Hh);
+  const f2a = f2[0], f2b = f2[n2 - 1], f1a = f1[0], f1b = f1[n1 - 1];
+  const X = f => L + (f2b - f) / (f2b - f2a) * W, Y = f => T + (f - f1a) / (f1b - f1a) * Hh;
+  g.strokeStyle = c.line; g.lineWidth = 1; g.strokeRect(L, T, W, Hh);
+  // positions attendues : offsets ¹H (F2) et du noyau évolué en t₁ (F1)
+  const nuF1 = map.f1Spin === 'S' ? s.p.nuS : s.p.nuI;
+  dash(g, X(s.p.nuI), T, X(s.p.nuI), T + Hh, c.x); dash(g, L, Y(nuF1), L + W, Y(nuF1), c.z);
+  const step = (a, b) => { const r = Math.abs(b - a); return r > 400 ? 100 : r > 160 ? 50 : 20; };
+  for (let f = Math.ceil(f2a / step(f2a, f2b)) * step(f2a, f2b); f <= f2b; f += step(f2a, f2b)) text(g, String(f), X(f), h - 14, c.mut, '11px system-ui', 'center');
+  for (let f = Math.ceil(f1a / step(f1a, f1b)) * step(f1a, f1b); f <= f1b; f += step(f1a, f1b)) text(g, String(f), L - 4, Y(f) + 4, c.mut, '11px system-ui', 'right');
+  text(g, `← F₂ : ¹H (Hz)`, L + W, h - 2, c.x, '600 11px system-ui', 'right');
+  text(g, `F₁ : ${map.f1Spin === 'S' ? '¹³C' : '¹H'} (Hz) ↓`, L, 14, c.z, '600 11px system-ui');
+}
+function verdict2D() {
+  if (!map) return;
+  const { data, n1, n2, f1, f2 } = map;
+  let mx = 0, mi = 0; for (let k = 0; k < data.length; k++) if (data[k] > mx) { mx = data[k]; mi = k; }
+  const F1 = f1[Math.floor(mi / n2)], F2 = f2[mi % n2], who = map.f1Spin === 'S' ? '¹³C' : '¹H';
+  const nu1 = map.f1Spin === 'S' ? s.p.nuS : s.p.nuI;
+  let t = `Pic le plus intense en <b>F₂ = ${nt(F2, 0)} Hz</b> (¹H) et <b>F₁ = ${nt(F1, 0)} Hz</b> (${who}).`;
+  const ok1 = Math.abs(F1 - nu1) < 2 * map.sw1 / n1, ok2 = Math.abs(F2 - s.p.nuI) < 4;
+  if (map.f1Spin === 'S' && ok1 && ok2) t += ` C'est la corrélation attendue : le ¹H à ${nt(s.p.nuI, 0)} Hz est lié au ¹³C à ${nt(s.p.nuS, 0)} Hz (pointillés).`;
+  else if (map.f1Spin === 'S' && ok2 && Math.abs(Math.abs(F1 - s.p.nuS) - s.p.J / 2) < 6) t += ' En F₁, la raie est dédoublée par J : le couplage agit pendant t₁. Il manque un 180° ¹H au milieu de t₁ (t₁/2 – 180° ¹H – t₁/2).';
+  else if (map.f1Spin === 'S' && !ok1) t += ` En F₁, on attend ${nt(s.p.nuS, 0)} Hz : la modulation par le ¹³C n'est pas celle d'une HSQC. Vérifie que t₁ se trouve entre les deux transferts.`;
+  if (mx < 0.05 * NI) t += ' <span class="note">(signal très faible : regarde le verdict 1D ci-dessus)</span>';
+  $('#u_2dv', R).innerHTML = t + ` <span class="note">${NI} incréments de t₁ (Δt₁ = ${nt(1000 / map.sw1, 2)} ms), méthode States, apodisation cos², module.</span>`;
 }
 function vec(f, sp, c) { const b = (sp * 2 + c) * FRAME_STRIDE; return [f.v[b], f.v[b + 1], f.v[b + 2]]; }
 function draw() {
@@ -124,6 +187,12 @@ function renderEd() {
     const set = v => { e.ms = v; $('#u_ed', R).value = v; $('#u_edo', R).textContent = nt(v) + ' ms'; ud(); };
     $('#u_ed', R).oninput = ev => set(+ev.target.value);
     el.querySelectorAll('[data-j]').forEach(b => { b.onclick = () => set(+(1000 / (s.p.J * +b.dataset.j)).toFixed(3)); });
+  } else if (e.type === 't1') {
+    el.innerHTML = `<div class="seg" id="u_et"></div><div class="sl"><label for="u_t1a">t₁ animé</label><input id="u_t1a" type="range" min="0" max="12" step="0.1" value="${s.p.t1anim}"><output id="u_t1ao">${nt(s.p.t1anim, 1)} ms</output></div>
+      <p class="note">t₁ est la durée incrémentée : la carte 2D répète la séquence pour ${NI} valeurs de t₁. Le curseur ne règle que la valeur montrée pendant l'animation.</p>`;
+    seg('#u_et', [['1', 't₁ entier'], ['0.5', 't₁/2']], e.frac === 0.5 ? '0.5' : '1', v => { e.frac = +v; renderTL(); upd(); });
+    const ut = coalesce(() => { simulate(); s.fi = res.frames.length - 1; draw(); });
+    $('#u_t1a', R).oninput = ev => { s.p.t1anim = +ev.target.value; $('#u_t1ao', R).textContent = nt(s.p.t1anim, 1) + ' ms'; ut(); };
   } else if (e.type === 'grad') {
     el.innerHTML = `<div class="sl"><label for="u_eg">aire</label><input id="u_eg" type="range" min="-2" max="2" step="0.05" value="${e.area}"><output id="u_ego">${nt(+e.area)}</output></div>`;
     const ug = coalesce(() => upd());
@@ -146,6 +215,7 @@ function upd(reset = false) {
   R.querySelectorAll('#u_log [data-t]').forEach(el => tex(el, '\\sigma=' + el.dataset.t, false));
   $('#u_v', R).innerHTML = verdict();
   draw();
+  schedule2D();
 }
 const btn = () => { $('#u_an', R).textContent = s.play ? '⏸ Pause' : '▶ Jouer la séquence'; };
 
@@ -164,7 +234,7 @@ export default {
       <button class="p90" data-a="I,90">90° ¹H</button><button class="p180" data-a="I,180">180° ¹H</button>
       <button class="p90" data-a="S,90">90° ¹³C</button><button class="p180" data-a="S,180">180° ¹³C</button>
       <button class="p90" data-a="IS,90">90° ¹H+¹³C</button><button class="p180" data-a="IS,180">180° ¹H+¹³C</button>
-      <button class="pd" data-a="d">délai</button><button class="pd" data-a="g">gradient</button><button class="pa" data-a="acq">acquisition</button>
+      <button class="pd" data-a="d">délai</button><button class="pd" data-a="g">gradient</button><button class="pd" data-a="t1">t₁ (2D)</button><button class="pa" data-a="acq">acquisition</button>
     </div>
     <div class="tl" id="u_tl"></div>
     <div id="u_ed"></div>
@@ -183,6 +253,11 @@ export default {
   <p>Ici, le système est un couple <b>¹H–¹³C</b> lié par un couplage J (un groupe CH). Le calcul est exact : matrice densité 4×4, impulsions sur l'un, l'autre ou les deux canaux, délais avec déplacements chimiques, couplage et relaxation, gradients sur 64 tranches de l'échantillon.</p>
   <p>Chaque sphère montre l'aimantation d'un noyau et ses deux composantes selon l'état du partenaire (bleu : α, rouge : β), exactement comme aux chapitres {{ch:couplage}} et {{ch:inept}}. L'équation vivante donne la matrice densité en <b>opérateurs produits</b> (chapitre {{ch:operateurs}}) après le bloc en cours.</p>
   <p id="u_v" class="try"></p>
+  <div id="u_2dbox" hidden>
+    <h3>Carte 2D</h3>
+    <canvas id="u_2d" style="aspect-ratio:1.5/1"></canvas>
+    <p id="u_2dv"></p>
+  </div>
   <h3>Bloc par bloc, en opérateurs produits</h3>
   <ol class="log" id="u_log"></ol>
   <h3>Défis</h3>
@@ -190,6 +265,7 @@ export default {
     <li><b>Battre la 90° directe</b> : obtenir un signal ¹³C supérieur à 1 (l'INEPT donne ≈ 4).</li>
     <li><b>Découpler sans tout perdre</b> : partir de l'INEPT, cocher le découplage (le signal s'effondre : antiphase), puis ajouter ce qu'il faut pour revenir en phase.</li>
     <li><b>Aller-retour</b> : transférer ¹H → ¹³C puis ¹³C → ¹H et détecter le ¹H découplé : c'est le cœur de la HSQC.</li>
+    <li><b>Construire la HSQC</b> : dans l'aller-retour, insère un bloc <b>t₁</b> entre les deux transferts. La carte 2D apparaît : un pic par paire ¹H–¹³C liée. Puis coupe t₁ en deux (t₁/2 – 180° ¹H – t₁/2) : que devient le dédoublement en F₁ ? Compare avec le préréglage « HSQC (carte 2D) ».</li>
     <li><b>Délais faux</b> : garder l'INEPT et passer J à 200 Hz sans changer les délais : quelle fraction du transfert reste-t-il ? Compare à sin(2πJτ).</li>
     <li><b>Gradient piège</b> : dans « Filtre ¹³C par gradients », le gradient détruit-il le signal ? Pourquoi (quel terme est présent à ce moment-là) ?</li>
   </ul>
@@ -205,7 +281,7 @@ export default {
       const v = t.dataset.a, ai = s.blocks.findIndex(b => b.type === 'acq');
       if (v === 'acq') { if (ai < 0) s.blocks.push(acq('S', false)); s.sel = s.blocks.length - 1; }
       else {
-        const b = v === 'd' ? del(q(s.p.J)) : v === 'g' ? grd(1) : pul(v.split(',')[0], +v.split(',')[1]);
+        const b = v === 'd' ? del(q(s.p.J)) : v === 'g' ? grd(1) : v === 't1' ? t1b(1) : pul(v.split(',')[0], +v.split(',')[1]);
         s.blocks.splice(ai >= 0 ? ai : s.blocks.length, 0, b); s.sel = s.blocks.indexOf(b);
       }
       renderTL(); upd();
@@ -228,7 +304,7 @@ export default {
     simulate(); s.fi = 0;
     this._first = true;
   },
-  draw() { if (this._first) { this._first = false; upd(true); } else draw(); },
+  draw() { if (this._first) { this._first = false; upd(true); } else { draw(); draw2D(); } },
   tick(dt) {
     if (!s.play || !res) return;
     s.fi = Math.min(res.frames.length - 1, s.fi + Math.max(1, Math.round(dt * 60)));

@@ -23,8 +23,7 @@ Une application web pour **comprendre la RMN par l'image**, pensée pour des ét
 | 13 | DEPT | intensité n·sin θ·cos^(n−1) θ des CH, CH₂, CH₃ ; DEPT-45/90/135 |
 | 14 | RMN 2D | FID incrémentés, interférogramme, carte avec pics diagonaux et croisés |
 | 15 | Concevoir : un spin | blocs impulsions/délais/acquisition, isochromats, équation du bloc en cours, diagnostic |
-| 16 | Concevoir : ¹H–¹³C | matrice densité 4×4 exacte, impulsions par canal, gradients, découplage, opérateurs produits à chaque bloc, défis |
-
+| 16 | Concevoir : ¹H–¹³C | matrice densité 4×4 exacte, impulsions par canal, gradients, découplage, bloc t₁ et carte 2D (HSQC), opérateurs produits à chaque bloc, défis |
 | 17 | Bibliographie | manuels commentés (Levitt, Keeler, Claridge, Ernst–Bodenhausen–Wokaun, Canet en français), cours gratuits, articles fondateurs avec DOI |
 
 Chaque chapitre se termine par ses références (vérifiées : auteurs, revue, volume, pages, DOI), définies dans `js/refs.js`.

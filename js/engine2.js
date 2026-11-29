@@ -600,7 +600,8 @@ export function scanDelay(seq, params, idx, values) {
 // ---------------------------------------------------------------------
 //  Spectre 2D (States, transformation de Fourier 2D, module)
 // ---------------------------------------------------------------------
-export function compute2D(seq, params, { ni = 64, N2 = 512 } = {}) {
+/** apod : fenêtre cos² en t₁ et en t₂ (supprime les « croix » de troncature, comme qsine SSB = 2 sous TopSpin) */
+export function compute2D(seq, params, { ni = 64, N2 = 512, apod = false } = {}) {
   const d = derive(params);
   const evs = seq.events;
   const t1Idx = evs.findIndex(e => e.type === 't1');
@@ -626,6 +627,7 @@ export function compute2D(seq, params, { ni = 64, N2 = 512 } = {}) {
     for (const ph of [0, 1]) {
       const r = run(seq, p2, { t1ms, phaseShift: ph && shiftIdx >= 0 ? { [shiftIdx]: { [shiftCh]: -90 } } : null });
       const fid = computeFID(r.ens, p2, acq, N2);
+      if (apod) for (let t = 0; t < N2; t++) { const w = Math.cos(Math.PI / 2 * t / N2) ** 2; fid.re[t] *= w; fid.im[t] *= w; }
       const sp = spectrum(fid, acq.phase || 0, 1);
       f2 = sp.f;
       (ph ? B : A).push(sp.re);
@@ -636,7 +638,7 @@ export function compute2D(seq, params, { ni = 64, N2 = 512 } = {}) {
   const cr = new Float64Array(n1), ci = new Float64Array(n1);
   for (let j = 0; j < N; j++) {
     cr.fill(0); ci.fill(0);
-    for (let k = 0; k < ni; k++) { cr[k] = A[k][j]; ci[k] = B[k][j]; }
+    for (let k = 0; k < ni; k++) { const w = apod ? Math.cos(Math.PI / 2 * k / ni) ** 2 : 1; cr[k] = A[k][j] * w; ci[k] = B[k][j] * w; }
     cr[0] *= 0.5; ci[0] *= 0.5;
     fft(cr, ci);
     for (let k = 0; k < n1; k++) {
