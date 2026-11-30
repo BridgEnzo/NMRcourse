@@ -108,7 +108,17 @@ Les blocs se déplacent au glisser-déposer ou au clavier (Maj + ← / →) ; En
 
 ## Modèle physique et limites
 
-Impulsions idéales et instantanées ; deux spins faiblement couplés au maximum ; relaxation de Bloch. Dans le constructeur de séquences, les fréquences sont « réduites » (quelques Hz, délais de l'ordre de la seconde) pour que les rotations restent visibles ; la physique est identique à l'échelle réelle.
+- **Impulsions** idéales et instantanées (pas d'erreur de B₁ ni d'effet d'offset pendant l'impulsion).
+- **Deux spins au maximum** : ¹H–¹³C (CH) ou ¹H–¹H (AX) en couplage faible (Δν ≫ J) ; pas de CH₂, CH₃ ni de couplage fort dans les concepteurs (le couplage fort AB est traité à part, au chapitre sur le déplacement chimique).
+- **Relaxation** de Bloch (T₁, T₂) ; pour deux spins, l'antiphase relaxe avec R₂ + R₁ du partenaire.
+- **Cartes 2D** : méthode States, 64 incréments, apodisation cos², affichage en module ; le cyclage de phase s'applique aussi à la 2D.
+- **Concepteur à un spin** : fréquences « réduites » (quelques Hz, délais de l'ordre de la seconde) pour que les rotations restent visibles ; la physique est la même à l'échelle réelle. Il utilise encore son propre simulateur, qui surestime d'environ 10 % le signal restant après une décroissance par inhomogénéité.
+
+## Accessibilité
+
+- Couleurs choisies pour rester distinctes en cas de daltonisme (inspirées de la palette d'Okabe et Ito) et contrastées (≥ 4,5) en thème clair comme en thème sombre, formules comprises.
+- Chaque dessin a une description lue par les lecteurs d'écran ; les formules sont aussi rendues en MathML.
+- Sur téléphone, les formules trop larges sont réduites puis repliées sur plusieurs lignes.
 
 ## Licence
 

@@ -53,6 +53,42 @@ const DESC = {
   biblio: 'Manuels, cours et articles de référence.',
 };
 
+// --- dessins : description lue par les lecteurs d'écran ---
+// Un dessin suivi d'une légende (.cap) est décrit par elle ; sinon par ce texte.
+const CANVAS_LABELS = {
+  f_c: 'Précession : l\'aimantation tourne dans le plan transverse ; ses projections Mₓ(t) et M_y(t) tracent le FID dans le temps',
+  ft_sp: 'Spectre obtenu par transformée de Fourier, avec la fréquence balayée',
+  p_k: 'Courbe de calibration : signal en fonction de la durée de l\'impulsion, maximum à 90°, zéro à 180° et 360°',
+  c_s: 'Spectre ¹H en ppm de l\'acétate d\'éthyle simulé au champ choisi',
+  c_d: 'Zoom en hertz sur le doublet du CH₃ : l\'écart J reste fixe en Hz',
+  c_ab: 'Zoom en hertz sur le système AB : effet de toit quand Δν se rapproche de J',
+  j_s: 'Spectre du spin I : doublet séparé de J',
+  o_s: 'Spectre qu\'on obtiendrait en acquérant maintenant : raies en phase ou en antiphase',
+  k_c: 'Diagramme des chemins de cohérence : ordre p après chaque impulsion, chemin voulu en couleur',
+  k_g: 'Signal en fonction de l\'aire du gradient : seul le chemin refocalisé garde son signal',
+  i_h: 'Vecteurs du ¹H, séparés selon l\'état α ou β du ¹³C, à l\'étape en cours de l\'INEPT',
+  i_c: 'Vecteurs du ¹³C, séparés selon l\'état α ou β du ¹H, à l\'étape en cours de l\'INEPT',
+  i_sp: 'Spectre ¹³C : INEPT comparé à l\'excitation directe',
+  i_tr: 'Signal ¹³C transféré en fonction du délai τ, maximum à 1/(4J)',
+  dp_c: 'Intensité des CH, CH₂ et CH₃ en fonction de l\'angle θ du DEPT',
+  dp_s: 'Spectre ¹³C en bâtons au θ choisi : CH, CH₂ et CH₃ positifs ou négatifs, carbone quaternaire absent',
+  t_w: 'FID empilés pour des valeurs croissantes de t₁',
+  t_i: 'Interférogramme : signal en fonction de t₁ pour chaque pic',
+  q_f: 'FID enregistré pendant l\'acquisition (Mₓ en fonction du temps)',
+  q_p: 'Spectre de la séquence',
+  u_s: 'Spectre de la séquence : moyenne des scans s\'il y a un cyclage de phase',
+  u_2d: 'Carte 2D calculée pour la séquence, F₂ en abscisse et F₁ en ordonnée',
+};
+function labelCanvases(root) {
+  root.querySelectorAll('canvas').forEach((cv, k) => {
+    cv.setAttribute('role', 'img');
+    if (cv.hasAttribute('aria-label') || cv.hasAttribute('aria-labelledby')) return;
+    const cap = cv.nextElementSibling;
+    if (cap && cap.classList.contains('cap')) { if (!cap.id) cap.id = `${root.id}-cap${k}`; cv.setAttribute('aria-labelledby', cap.id); }
+    else if (CANVAS_LABELS[cv.id]) cv.setAttribute('aria-label', CANVAS_LABELS[cv.id]);
+  });
+}
+
 // --- progression, gardée dans le navigateur ---
 const KEY = 'rmnv.progress';
 function prog() { try { return JSON.parse(localStorage.getItem(KEY)) || { last: null, pos: {} }; } catch (e) { return { last: null, pos: {} }; } }
@@ -123,6 +159,7 @@ function build() {
     if (nx && tx) tx.appendChild(nx);
     c.root = root;
     c.init(root);
+    labelCanvases(root);
     c.ready = false;
   });
 }

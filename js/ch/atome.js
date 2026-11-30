@@ -58,12 +58,12 @@ function drawNucleus() {
   const ga = Math.PI * (3 - Math.sqrt(5));
   for (let k = n - 1; k >= 0; k--) {
     const r = rb * 1.05 * Math.sqrt(k + 0.5), a = k * ga, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a);
-    g.fillStyle = kinds[k] === 'p' ? H.x : c.mut; g.strokeStyle = c.card; g.lineWidth = 1.5;
+    g.fillStyle = kinds[k] === 'p' ? c.x : c.mut; g.strokeStyle = c.card; g.lineWidth = 1.5;
     g.beginPath(); g.arc(x, y, rb, 0, TAU); g.fill(); g.stroke();
     if (rb > 7 && kinds[k] === 'p') text(g, '+', x, y + 4, '#fff', '600 11px system-ui', 'center');
   }
   text(g, label(), 10, 22, c.ink, '700 20px system-ui');
-  text(g, `${s.Z} proton${s.Z > 1 ? 's' : ''}`, 10, h - 26, H.x, '600 12px system-ui');
+  text(g, `${s.Z} proton${s.Z > 1 ? 's' : ''}`, 10, h - 26, c.x, '600 12px system-ui');
   text(g, `${s.N} neutron${s.N > 1 ? 's' : ''}`, 10, h - 9, c.mut, '600 12px system-ui');
 }
 
@@ -192,7 +192,7 @@ export default {
 
   <h3>4. Du spin au moment magnétique</h3>
   <p>Un noyau à spin non nul se comporte comme un minuscule aimant. Son <b>moment magnétique</b> est proportionnel au spin :</p>
-  <div class="eq"><span class="im" data-tex="\hat{\boldsymbol\mu}=\gamma\,\hat{\mathbf I}\quad(\hat{\mathbf I}\text{ en J·s}),\qquad \mu_z=\gamma\hbar\,m"></span></div>
+  <div class="eq"><span class="im" data-tex="\hat{\boldsymbol\mu}=\gamma\,\hat{\mathbf I}\quad(\hat{\mathbf I}\text{ en J}\cdot\text{s}),\qquad \mu_z=\gamma\hbar\,m"></span></div>
   <p>Le <b>rapport gyromagnétique γ</b> est propre à chaque isotope. C'est la grandeur clé de toute la RMN : il fixe la fréquence de résonance, la sensibilité et le sens de rotation. Le ¹H a le plus grand γ des noyaux courants (hors tritium) ; celui du ¹³C est 4 fois plus petit ; celui du ¹⁵N est même <b>négatif</b>, et son moment est alors opposé à son spin.</p>
   <p>À titre de comparaison, l'électron a un γ environ 660 fois plus grand que le proton (28 GHz/T) : c'est la base de la RPE, la cousine électronique de la RMN.</p>
 

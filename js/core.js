@@ -13,16 +13,16 @@ export function css(name) {
   return getComputedStyle(probe).color;
 }
 export const C = () => ({
-  x: css('--cx'), y: css('--cy'), z: css('--cz'), b1: '#ee8a00', m: css('--m'), ink: css('--ink'),
+  x: css('--cx'), y: css('--cy'), z: css('--cz'), b1: css('--b1'), m: css('--m'), ink: css('--ink'),
   mut: css('--mut'), line: css('--line'), acc: css('--acc'), a: css('--ca'), b: css('--cb'), card: css('--card'),
 });
-// couleurs fixes utilisées dans les équations (lisibles sur les deux thèmes)
-export const H = { x: '#d2412f', y: '#1f8a4c', z: '#2a63d0', m: '#5a45d6', o: '#e07f00', a: '#1f77b4', b: '#c0392b' };
+// couleurs des équations : des classes CSS (voir app.css, .katex .kx…), donc adaptées au thème clair ou sombre
+export const H = { x: 'kx', y: 'ky', z: 'kz', m: 'km', o: 'ko', a: 'ka', b: 'kb' };
 
 // --- nombres « à la française » ---
 export const nf = (x, d = 2) => { const v = Math.abs(x) < 0.5 * 10 ** -d ? 0 : x; return v.toFixed(d).replace('.', '{,}'); };
 export const nt = (x, d = 2) => nf(x, d).replace('{,}', ',').replace('-', '−');
-export const col = (c, s) => String.raw`\textcolor{${c}}{${s}}`;
+export const col = (c, s) => String.raw`\htmlClass{${c}}{${s}}`;
 export function sci(x, d = 2) { // 1,23 \times 10^{-5}
   if (x === 0) return '0';
   const e = Math.floor(Math.log10(Math.abs(x))), m = x / 10 ** e;
@@ -32,25 +32,44 @@ export function sci(x, d = 2) { // 1,23 \times 10^{-5}
 // --- équations ---
 // rendu KaTeX mis en cache et limité à ~14 images/s par équation : les animations restent fluides
 const TX = new WeakMap();
+const SRC = new WeakMap(); // source TeX de chaque élément rendu, pour pouvoir le réafficher
+const KOPT = { throwOnError: false, strict: false, trust: t => t.command === '\\htmlClass' };
+function render(el, s, display) {
+  if (window.katex) { try { katex.render(s, el, { ...KOPT, displayMode: display }); return; } catch (e) { /* repli */ } }
+  el.textContent = s;
+}
 function texNow(el, s, display) {
-  if (window.katex) { try { katex.render(s, el, { displayMode: display, throwOnError: false, strict: false }); } catch (e) { el.textContent = s; } }
-  else el.textContent = s;
+  render(el, s, display);
+  SRC.set(el, { s, display }); el.classList.add('khost'); el.classList.remove('kwrap');
   const box = el.closest('.eq, .live');
   if (box) requestAnimationFrame(() => fitMath(box));
 }
 /**
- * Formule plus large que sa boîte : on réduit sa taille (jusqu'à 70 %) pour la voir en entier,
- * plutôt que de la faire défiler. Au-delà, l'ascenseur horizontal reste en dernier recours.
+ * Formule plus large que sa boîte :
+ * 1. on réduit sa taille, jusqu'à 70 % ;
+ * 2. si ça ne suffit pas (téléphone), une formule centrée est réaffichée « en ligne », ce qui
+ *    lui permet de passer à la ligne après un signe = ou + ; seules les matrices gardent l'ascenseur.
  */
 export function fitMath(box) {
   if (!box.clientWidth) return; // boîte cachée : on refera au prochain affichage
   const cs = getComputedStyle(box), cw = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  box.querySelectorAll('.katex').forEach(k => {
-    if (k.parentElement.closest('.katex')) return;
+  const hosts = [box, ...box.querySelectorAll('.khost')].filter(h => SRC.has(h));
+  for (const h of hosts) {
+    const src = SRC.get(h);
+    if (h.classList.contains('kwrap')) { render(h, src.s, src.display); h.classList.remove('kwrap'); } // repart de l'affichage normal
+    const k = h.querySelector('.katex'); if (!k) continue;
     k.style.fontSize = '';
     const sw = k.scrollWidth;
-    if (sw > cw) k.style.fontSize = (Math.max(0.7, (cw - 6) / sw) * 1.21) + 'em';
-  });
+    if (sw <= cw) continue;
+    const r = (cw - 6) / sw;
+    if (r >= 0.7 || !src.display) { k.style.fontSize = (Math.max(0.7, r) * 1.21) + 'em'; continue; }
+    render(h, '\\displaystyle ' + src.s, false); h.classList.add('kwrap');
+    const k2 = h.querySelector('.katex'); if (!k2) continue;
+    k2.style.fontSize = (0.85 * 1.21) + 'em';
+    // un morceau insécable (matrice, alignement) encore trop large : on réduit jusqu'à 70 %
+    const w2 = Math.max(...[...k2.querySelectorAll('.base')].map(b => b.getBoundingClientRect().width), 0);
+    if (w2 > cw) k2.style.fontSize = (Math.max(0.7, 0.85 * (cw - 6) / w2) * 1.21) + 'em';
+  }
 }
 export function fitAllMath(root) { root.querySelectorAll('.eq, .live').forEach(fitMath); }
 export function tex(el, s, display = true) {

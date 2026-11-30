@@ -79,7 +79,7 @@ export default {
   <div class="eq" id="p_e1"></div>
   <p>Ici ν₁ = γB₁/2π = 25 kHz, valeur typique d'une impulsion dure : 10 µs donnent 90°.</p>
   <h3>Où passent cos θ et sin θ ?</h3>
-  <p>Dans le plan de rotation, le vecteur de longueur M₀ fait un angle θ avec z. Sa projection sur <span class="z">z</span> vaut M₀ cos θ (segment bleu) ; sa projection dans le plan transverse vaut M₀ sin θ (segment vert ou rouge).</p>
+  <p>Dans le plan de rotation, le vecteur de longueur M₀ fait un angle θ avec z. Sa projection sur <span class="z">z</span> vaut M₀ cos θ (segment bleu) ; sa projection dans le plan transverse vaut M₀ sin θ (segment vert pour y, vermillon pour x).</p>
   <div class="eq" id="p_e2"></div>
   <h3>La même chose avec une matrice de rotation</h3>
   <p>Une rotation d'angle θ autour de x (ou de y) s'écrit avec la matrice ci-dessous, appliquée au vecteur d'équilibre (0, 0, M₀). Les nombres suivent le curseur.</p>
