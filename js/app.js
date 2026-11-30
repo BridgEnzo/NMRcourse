@@ -1,5 +1,6 @@
 // Navigation entre chapitres, boucle d'animation
 import { $, $$, renderStatic } from './core.js';
+import { initPWA, openInstallHelp } from './pwa.js';
 import zeeman from './ch/zeeman.js';
 import pulse from './ch/impulsion.js';
 import fid from './ch/fid.js';
@@ -83,6 +84,9 @@ function show() {
 
 function start() {
   build();
+  initPWA();
+  $('#panel').insertAdjacentHTML('beforeend', '<div class="instp"><button id="instp">Installer l\'application (icône, hors connexion)</button></div>');
+  $('#instp').onclick = e => { e.stopPropagation(); openMenu(false); openInstallHelp(); };
   show();
   window.addEventListener('hashchange', show);
   new ResizeObserver(() => cur && cur.draw()).observe($('main'));

@@ -128,3 +128,14 @@ button:disabled{opacity:.45;cursor:default}
 .cycl input.bad{border-color:#d33;outline-color:#d33}
 .seg.off{opacity:.4}
 #u_phl:empty{display:none}
+/* ---------- application installable ---------- */
+.inst{flex:none;min-height:44px;padding:0 12px;font-weight:600;color:var(--acc);border-color:var(--acc)}
+.inst span[aria-hidden]{font-size:18px}
+@media(max-width:600px){.inst .lbl{display:none}.inst{width:44px;padding:0}.brand{display:none}}
+.instp{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.instp button{width:100%}
+#instdlg{max-width:min(460px,92vw);border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:18px 20px}
+#instdlg::backdrop{background:rgb(0 0 0/.45)}
+#instdlg h3{margin-top:0}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px;box-shadow:0 6px 24px rgb(0 0 0/.18);display:flex;align-items:center;gap:10px;font-size:14px}
+.toast[hidden]{display:none}
