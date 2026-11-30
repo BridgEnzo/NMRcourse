@@ -1,9 +1,10 @@
-name: Tests du moteur
+name: Tests
 on:
   push:
   pull_request:
 jobs:
-  test:
+  moteur:
+    name: Moteur et application installable
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -11,3 +12,15 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+  navigateur:
+    name: Navigateur (affichage, accessibilité, parcours)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:navigateur

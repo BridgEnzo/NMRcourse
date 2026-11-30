@@ -1,1 +1,15 @@
-{"name": "nmrcourse", "version": "1.1.0", "type": "module", "private": true, "scripts": {"test": "node tests/engine2.test.js && node tests/pwa.test.js", "precache": "node tools/precache.mjs"}}
+{
+  "name": "nmrcourse",
+  "version": "1.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node tests/engine2.test.js && node tests/pwa.test.js",
+    "precache": "node tools/precache.mjs",
+    "test:navigateur": "node tests/navigateur.test.js"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1",
+    "playwright": "^1.65.1"
+  }
+}
