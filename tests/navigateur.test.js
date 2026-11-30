@@ -55,14 +55,16 @@ for (const [nom, opts] of [['ordinateur', {}], ['téléphone', { viewport: { wid
 
 await test('ordinateur : aucune formule en erreur KaTeX ni plus large que sa boîte', async () => {
   const pg = await page(), pb = [];
+  await pg.evaluate(() => document.fonts.ready); // mesure une fois les polices de KaTeX chargées
   for (const id of VUES.slice(1)) {
     await aller(pg, id, 700);
     const r = await pg.evaluate(() => ({
       err: document.querySelectorAll('.chap.on .katex-error').length,
-      large: [...document.querySelectorAll('.chap.on .eq, .chap.on .live')].filter(e => e.clientWidth && e.scrollWidth > e.clientWidth + 2).length,
+      large: [...document.querySelectorAll('.chap.on .eq, .chap.on .live')].filter(e => e.clientWidth && e.scrollWidth > e.clientWidth + 2)
+        .map(e => `${e.id || 'formule'} ${e.scrollWidth}/${e.clientWidth} px « ${e.textContent.replace(/\s+/g, ' ').slice(0, 40)} »`),
     }));
     if (r.err) pb.push(`${id} : ${r.err} formule(s) en erreur`);
-    if (r.large) pb.push(`${id} : ${r.large} formule(s) trop large(s)`);
+    r.large.forEach(x => pb.push(`${id} : trop large : ${x}`));
   }
   assert.deepEqual(pb, []);
   await pg.context().close();
