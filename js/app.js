@@ -1,5 +1,5 @@
 // Navigation entre chapitres, boucle d'animation
-import { $, $$, renderStatic } from './core.js';
+import { $, $$, renderStatic, fitAllMath } from './core.js';
 import { initPWA, openInstallHelp } from './pwa.js';
 import atome from './ch/atome.js';
 import zeeman from './ch/zeeman.js';
@@ -31,27 +31,89 @@ const GROUPS = [
   ['Concevoir', ['sequence', 'sequence2']],
   ['Ressources', ['biblio']],
 ];
+// une phrase par chapitre pour la page d'accueil
+const DESC = {
+  atome: 'Noyau, isotopes, spin nucléaire, γ : ce qu\'il faut savoir avant tout.',
+  zeeman: 'Niveaux d\'énergie dans B₀, loi de Boltzmann, aimantation M₀.',
+  impulsion: 'Basculer l\'aimantation : angle, phase, cos θ et sin θ.',
+  fid: 'La précession libre et le signal mesuré par la bobine.',
+  fourier: 'Du signal dans le temps au spectre en fréquence.',
+  ppm: 'Hz ou ppm : le déplacement chimique selon le spectromètre.',
+  relaxation: 'T₁, T₂ et les équations de Bloch.',
+  echo: 'Refocaliser les inhomogénéités avec une impulsion 180°.',
+  couplage: 'Doublets, battements cos(πJt), en phase et antiphase.',
+  matrice: 'Populations et cohérences : la matrice densité.',
+  operateurs: 'Calculer une séquence en opérateurs produits.',
+  coherences: 'Ordres de cohérence, gradients, cyclage de phase.',
+  inept: 'Transférer la polarisation ¹H → ¹³C, étape par étape.',
+  dept: 'Distinguer CH, CH₂ et CH₃ avec l\'angle θ.',
+  rmn2d: 'Le principe de la 2D : t₁, interférogramme, carte.',
+  sequence: 'Construire sa propre séquence sur un spin.',
+  sequence2: '¹H–¹³C ou ¹H–¹H : INEPT, HSQC, COSY, cyclage de phase.',
+  biblio: 'Manuels, cours et articles de référence.',
+};
+
+// --- progression, gardée dans le navigateur ---
+const KEY = 'rmnv.progress';
+function prog() { try { return JSON.parse(localStorage.getItem(KEY)) || { last: null, pos: {} }; } catch (e) { return { last: null, pos: {} }; } }
+function saveProg(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { /* navigation privée */ } }
+/** part lue d'un chapitre : la position la plus basse atteinte, de 0 à 1 */
+function readFrac() { const m = document.documentElement.scrollHeight - innerHeight; return m > 40 ? Math.min(1, scrollY / m) : 1; }
+let resumeNext = false;
+
+const HOME = { id: 'accueil', nav: 'Accueil', draw: renderHome };
+function renderHome() {
+  const p = prog(), root = HOME.root, n = CH.length;
+  const st = id => { const f = p.pos[id]; return f == null || f < 0.05 ? '' : f >= 0.85 ? 'lu' : 'commencé'; }; // simple passage : non compté
+  const read = CH.filter(c => st(c.id) === 'lu').length, started = CH.filter(c => st(c.id)).length;
+  const last = CH.find(c => c.id === p.last), li = CH.indexOf(last);
+  const resume = last
+    ? `<a class="resume" href="#${last.id}" data-resume><span class="rk">Reprendre là où tu t'es arrêté</span><span class="rt2"><b>${li + 1}</b> ${last.nav}</span><span class="rbar"><i style="width:${Math.round((p.pos[last.id] || 0) * 100)}%"></i></span><span class="note">${Math.round((p.pos[last.id] || 0) * 100)} % du chapitre lu</span></a>`
+    : `<a class="resume" href="#${CH[0].id}"><span class="rk">Commencer le cours</span><span class="rt2"><b>1</b> ${CH[0].nav}</span><span class="note">${DESC[CH[0].id]}</span></a>`;
+  root.innerHTML = `<div class="home">
+    <header class="hero"><h1 id="h-accueil">RMN Visuelle</h1>
+      <p>Un cours interactif de résonance magnétique nucléaire : chaque équation est reliée à son dessin. De l'atome jusqu'à la conception de tes propres séquences.</p></header>
+    <div class="hgrid">
+      ${resume}
+      <div class="hstat"><span class="big">${read}<small> / ${n}</small></span><span>chapitres lus</span>
+        <span class="rbar"><i style="width:${read / n * 100}%"></i></span>
+        <span class="note">${started ? `${started} commencé${started > 1 ? 's' : ''} · ` : ''}progression gardée sur cet appareil</span></div>
+    </div>
+    <h2 class="plan">Choisir un chapitre</h2>
+    ${GROUPS.map(([g, ids]) => `<section class="hgroup"><h3>${g}</h3><div class="cards">${ids.map(id => {
+      const i = CH.findIndex(c => c.id === id); if (i < 0) return ''; const s0 = st(id);
+      return `<a class="card ${s0 === 'lu' ? 'done' : s0 ? 'started' : ''}${id === p.last ? ' last' : ''}" href="#${id}"><span class="cn">${i + 1}</span><span class="ct">${CH[i].nav}</span><span class="cd">${DESC[id] || ''}</span>${s0 ? `<span class="cs">${s0 === 'lu' ? '✓ lu' : `● ${Math.round(p.pos[id] * 100)} %`}</span>` : ''}</a>`;
+    }).join('')}</div></section>`).join('')}
+    <div class="hfoot"><button id="h_inst">Installer l'application</button>${started ? '<button id="h_reset">Effacer ma progression</button>' : ''}</div>
+  </div>`;
+  root.querySelector('[data-resume]')?.addEventListener('click', () => { resumeNext = true; });
+  $('#h_inst', root).onclick = () => openInstallHelp();
+  const r = $('#h_reset', root);
+  if (r) r.onclick = () => { if (r.dataset.ok) { saveProg({ last: null, pos: {} }); renderHome(); } else { r.dataset.ok = 1; r.textContent = 'Confirmer : tout effacer ?'; } };
+}
+
 const openMenu = (o) => { $('#panel').hidden = !o; $('#menu').setAttribute('aria-expanded', o); };
 
 function build() {
   const idx = id => CH.findIndex(c => c.id === id);
-  $('#panel').innerHTML = GROUPS.map(([g, ids]) => `<div><h4>${g}</h4>${ids.filter(id => idx(id) >= 0).map(id => `<a href="#${id}" data-c="${id}"><b>${idx(id) + 1}</b>${CH[idx(id)].nav}</a>`).join('')}</div>`).join('');
+  $('#panel').innerHTML = `<div class="phome"><a href="#accueil" data-c="accueil">⌂ Accueil : reprendre ou choisir un chapitre</a></div>` + GROUPS.map(([g, ids]) => `<div><h4>${g}</h4>${ids.filter(id => idx(id) >= 0).map(id => `<a href="#${id}" data-c="${id}"><b>${idx(id) + 1}</b>${CH[idx(id)].nav}</a>`).join('')}</div>`).join('');
   $('#menu').addEventListener('click', e => { e.stopPropagation(); openMenu($('#panel').hidden); });
   $('#panel').addEventListener('click', e => { if (e.target.closest('a')) openMenu(false); });
   document.addEventListener('click', e => { if (!e.target.closest('#panel')) openMenu(false); });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') openMenu(false);
     if (e.target.matches('input,select,textarea')) return;
-    const i = CH.indexOf(cur);
+    const i = CH.indexOf(cur); // −1 sur l'accueil
     if (e.key === 'ArrowRight' && e.altKey && i < CH.length - 1) location.hash = CH[i + 1].id;
-    if (e.key === 'ArrowLeft' && e.altKey && i > 0) location.hash = CH[i - 1].id;
+    if (e.key === 'ArrowLeft' && e.altKey && i >= 0) location.hash = i ? CH[i - 1].id : 'accueil';
   });
-  $('#prev').addEventListener('click', () => { const i = CH.indexOf(cur); if (i > 0) location.hash = CH[i - 1].id; });
+  $('#prev').addEventListener('click', () => { const i = CH.indexOf(cur); if (i > 0) location.hash = CH[i - 1].id; else if (i === 0) location.hash = 'accueil'; });
   $('#next').addEventListener('click', () => { const i = CH.indexOf(cur); if (i < CH.length - 1) location.hash = CH[i + 1].id; });
   const num = html => html.replace(/\{\{ch:([\w-]+)\}\}/g, (_, id) => CH.findIndex(x => x.id === id) + 1);
   window.__RMNV_CHAPTERS = Object.fromEntries(CH.map((c, i) => [c.id, `${i + 1} · ${c.nav}`]));
-  $('main').innerHTML = CH.map((c, i) => `<section class="chap${c.full ? ' full' : ''}" id="${c.id}" aria-labelledby="h-${c.id}">${num(c.html)}
+  $('main').innerHTML = `<section class="chap homeview" id="accueil" aria-labelledby="h-accueil"></section>` + CH.map((c, i) => `<section class="chap${c.full ? ' full' : ''}" id="${c.id}" aria-labelledby="h-${c.id}">${num(c.html)}
     <div class="next txt-next">${i ? `<a href="#${CH[i - 1].id}">← ${i} · ${CH[i - 1].nav}</a>` : '<span></span>'}${i < CH.length - 1 ? `<a href="#${CH[i + 1].id}">${i + 2} · ${CH[i + 1].nav} →</a>` : '<span></span>'}</div></section>`).join('');
+  HOME.root = document.getElementById('accueil');
   CH.forEach(c => {
     const root = document.getElementById(c.id);
     const h = root.querySelector('.txt h2'); if (h) h.id = 'h-' + c.id;
@@ -67,20 +129,44 @@ function build() {
 
 function show() {
   const id = (location.hash || '').slice(1).split('?')[0];
-  const c = CH.find(x => x.id === id) || CH[0];
+  const c = CH.find(x => x.id === id) || HOME; // adresse vide ou inconnue : page d'accueil
   if (cur === c) return;
   cur = c;
   $$('.chap').forEach(s => s.classList.toggle('on', s.id === c.id));
   $$('#panel a').forEach(a => a.classList.toggle('on', a.dataset.c === c.id));
   const i = CH.indexOf(c);
+  if (c === HOME) {
+    $('#curn').textContent = '⌂'; $('#curt').textContent = 'Accueil';
+    $('#prev').disabled = true; $('#next').disabled = false;
+    $('#progbar').style.width = '0';
+    document.title = 'RMN Visuelle — cours interactif';
+    openMenu(false); window.scrollTo(0, 0); renderHome();
+    return;
+  }
   $('#curn').textContent = `${i + 1}/${CH.length}`; $('#curt').textContent = c.nav;
-  $('#prev').disabled = i === 0; $('#next').disabled = i === CH.length - 1;
+  $('#prev').disabled = false; $('#next').disabled = i === CH.length - 1;
   $('#progbar').style.width = ((i + 1) / CH.length * 100) + '%';
   document.title = `${c.nav} — RMN Visuelle`;
   openMenu(false);
   if (!c.ready) { renderStatic(c.root); c.ready = true; }
   window.scrollTo(0, 0);
   c.draw();
+  requestAnimationFrame(() => fitAllMath(c.root));
+  const p = prog(); p.last = c.id; if (p.pos[c.id] == null) p.pos[c.id] = 0; saveProg(p);
+  if (resumeNext) { // « Reprendre » : retour à la dernière position de lecture
+    resumeNext = false;
+    const f = p.pos[c.id] || 0;
+    setTimeout(() => window.scrollTo(0, f * (document.documentElement.scrollHeight - innerHeight)), 250);
+  }
+}
+/** mémorise la position de lecture (la plus basse atteinte) */
+let saveT = null;
+function trackScroll() {
+  if (!cur || cur === HOME || saveT) return;
+  saveT = setTimeout(() => {
+    saveT = null; if (!cur || cur === HOME) return;
+    const p = prog(); p.last = cur.id; p.pos[cur.id] = Math.max(p.pos[cur.id] || 0, readFrac()); saveProg(p);
+  }, 400);
 }
 
 function start() {
@@ -90,8 +176,9 @@ function start() {
   $('#instp').onclick = e => { e.stopPropagation(); openMenu(false); openInstallHelp(); };
   show();
   window.addEventListener('hashchange', show);
-  new ResizeObserver(() => cur && cur.draw()).observe($('main'));
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => cur && cur.draw());
+  window.addEventListener('scroll', trackScroll, { passive: true });
+  new ResizeObserver(() => { if (!cur || cur === HOME) return; cur.draw(); fitAllMath(cur.root); }).observe($('main'));
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => cur && cur !== HOME && cur.draw());
   let last = performance.now();
   const loop = now => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;

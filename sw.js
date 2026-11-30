@@ -1,5 +1,5 @@
 // Généré par tools/precache.mjs : ne pas modifier à la main.
-const VERSION = 'd1e5d1f84d75';
+const VERSION = 'ef276392495f';
 const PRECACHE = [
   "./",
   "./css/app.css",

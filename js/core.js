@@ -33,9 +33,26 @@ export function sci(x, d = 2) { // 1,23 \times 10^{-5}
 // rendu KaTeX mis en cache et limité à ~14 images/s par équation : les animations restent fluides
 const TX = new WeakMap();
 function texNow(el, s, display) {
-  if (window.katex) { try { katex.render(s, el, { displayMode: display, throwOnError: false, strict: false }); return; } catch (e) { /* repli */ } }
-  el.textContent = s;
+  if (window.katex) { try { katex.render(s, el, { displayMode: display, throwOnError: false, strict: false }); } catch (e) { el.textContent = s; } }
+  else el.textContent = s;
+  const box = el.closest('.eq, .live');
+  if (box) requestAnimationFrame(() => fitMath(box));
 }
+/**
+ * Formule plus large que sa boîte : on réduit sa taille (jusqu'à 70 %) pour la voir en entier,
+ * plutôt que de la faire défiler. Au-delà, l'ascenseur horizontal reste en dernier recours.
+ */
+export function fitMath(box) {
+  if (!box.clientWidth) return; // boîte cachée : on refera au prochain affichage
+  const cs = getComputedStyle(box), cw = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  box.querySelectorAll('.katex').forEach(k => {
+    if (k.parentElement.closest('.katex')) return;
+    k.style.fontSize = '';
+    const sw = k.scrollWidth;
+    if (sw > cw) k.style.fontSize = (Math.max(0.7, (cw - 6) / sw) * 1.21) + 'em';
+  });
+}
+export function fitAllMath(root) { root.querySelectorAll('.eq, .live').forEach(fitMath); }
 export function tex(el, s, display = true) {
   if (typeof el === 'string') el = document.getElementById(el);
   if (!el) return;
