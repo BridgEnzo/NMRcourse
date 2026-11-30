@@ -23,7 +23,7 @@ Une application web pour **comprendre la RMN par l'image**, pensée pour des ét
 | 13 | DEPT | intensité n·sin θ·cos^(n−1) θ des CH, CH₂, CH₃ ; DEPT-45/90/135 |
 | 14 | RMN 2D | FID incrémentés, interférogramme, carte avec pics diagonaux et croisés |
 | 15 | Concevoir : un spin | diagramme de séquence cliquable, blocs impulsions/délais/acquisition, isochromats, équation du bloc en cours, diagnostic |
-| 16 | Concevoir : deux spins | système ¹H–¹³C (CH) ou ¹H–¹H (AX : COSY, COSY-45, DQF-COSY), diagramme cliquable, matrice densité 4×4 exacte, impulsions par canal, gradients, découplage, bloc t₁ et carte 2D (HSQC), opérateurs produits à chaque bloc, défis |
+| 16 | Concevoir : deux spins | système ¹H–¹³C (CH) ou ¹H–¹H (AX : COSY, COSY-45, DQF-COSY), diagramme cliquable, matrice densité 4×4 exacte, impulsions par canal, gradients, découplage, bloc t₁ et carte 2D (HSQC), cyclage de phase avec phase du récepteur (INEPT, COSY, DQF-COSY), opérateurs produits à chaque bloc, défis |
 | 17 | Bibliographie | manuels commentés (Levitt, Keeler, Claridge, Ernst–Bodenhausen–Wokaun, Canet en français), cours gratuits, articles fondateurs avec DOI |
 
 Chaque chapitre se termine par ses références (vérifiées : auteurs, revue, volume, pages, DOI), définies dans `js/refs.js`.
@@ -79,6 +79,7 @@ Dans les deux concepteurs, l'adresse contient la séquence et ses paramètres. L
 | `g1`, `g-0.5` | gradient (aire) |
 | `t1`, `t0.5` | période t₁ entière ou moitié (carte 2D) |
 | `aH`, `aC`, `aCd` | acquisition ¹H ou ¹³C, `d` = avec découplage ; `a` pour un spin |
+| `H90:02`, `aC:0202` | cyclage de phase (notation Bruker : 0 = x, 1 = y, 2 = −x, 3 = −y), une valeur par scan, pour une impulsion ou pour le récepteur (ph31) |
 
 Paramètres : `sys` (`CH` ou `AX`), `J`, `T2I`, `T2S`, `t1anim` (deux spins) ; `nu`, `dnu`, `T1`, `T2` (un spin). Un jeton non reconnu est ignoré et signalé.
 

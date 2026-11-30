@@ -73,7 +73,7 @@ export function seqDiagram(cv, items, opt = {}) {
         g.lineWidth = 1.4; g.strokeStyle = c.ink;
         g.fillStyle = is180 ? c.card : is90 ? c.ink : c.mut;
         g.fillRect(xm - pw / 2, y - ph, pw, ph); g.strokeRect(xm - pw / 2, y - ph, pw, ph);
-        const lab = is90 || is180 ? phn(p.phase) : `${Math.round(p.angle)}°${phn(p.phase)}`;
+        const pl = p.label || phn(p.phase), lab = is90 || is180 ? pl : `${Math.round(p.angle)}°${pl}`;
         text(g, lab, xm, y - ph - 3, c.mut, '11px system-ui', 'center');
       }
     } else if (it.type === 'delay' || it.type === 't1') {

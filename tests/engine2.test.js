@@ -1,6 +1,6 @@
 // Tests physiques du moteur à deux spins : `npm test` (Node ≥ 18, aucune dépendance)
 import assert from 'node:assert/strict';
-import { run, DEFAULT_PARAMS, IDX, metric, compute2D } from '../js/engine2.js';
+import { run, DEFAULT_PARAMS, IDX, metric, compute2D, cycledFID, cycleLength, spectrum } from '../js/engine2.js';
 
 const close = (a, b, tol, msg) => assert.ok(Math.abs(a - b) < tol, `${msg}: ${a} ≠ ${b}`);
 const P = { ...DEFAULT_PARAMS, mode: 'hetero', nucS: '13C', J: 140, T1I: 0, T2I: 0, T1S: 0, T2S: 0, inhom: 0 };
@@ -77,5 +77,23 @@ test('COSY (AX) : diagonale et pics croisés ; sans mélange, diagonale seule', 
   for (const [f1, f2] of [[60, 60], [-60, -60], [60, -60], [-60, 60]]) assert.ok(quad(cosy, f1, f2) > 0.3, `pic en (${f1}, ${f2})`);
   const diag = compute2D({ events: [p90, t1(1), a] }, PA, { apod: true });
   assert.ok(quad(diag, 60, -60) < 0.05 && quad(diag, -60, 60) < 0.05, 'pas de pic croisé sans mélange');
+});
+test('cyclage : CYCLOPS additionne, récepteur opposé annule, PPCM des listes', () => {
+  const PH = { ...P, nSlices: 1, inhom: 0 };
+  const seq = (pc, rc) => ({ events: [{ type: 'pulse', I: { angle: 90, phase: 0, cyc: pc }, S: null }, { type: 'acq', obs: 'I', dec: true, phase: 0, rcyc: rc }] });
+  const peak = sq => Math.max(...spectrum(cycledFID(sq, PH, 512).fid, 0, 2).re.map(Math.abs));
+  const ref = peak(seq());
+  close(peak(seq([0, 1, 2, 3], [0, 1, 2, 3])) / ref, 1, 1e-6, 'CYCLOPS');
+  assert.ok(peak(seq([0, 1, 2, 3], [0, 3, 2, 1])) / ref < 1e-6, 'récepteur à contresens');
+  assert.equal(cycleLength(seq([0, 2], [0, 1, 2])), 6);
+});
+test('INEPT cyclé (φ1 = 0 2, ph31 = 0 2) : raies ¹³C symétriques', () => {
+  const PI = { ...P, nSlices: 1, inhom: 0 };
+  const sq = c => ({ events: [{ type: 'pulse', I: { angle: 90, phase: 0, cyc: c }, S: null }, d(q), pul('IS', 180), d(q), pul('IS', 90, 90, 0), { type: 'acq', obs: 'S', dec: false, phase: 0, rcyc: c }] });
+  const lines = s => { const sp = spectrum(cycledFID(s, PI, 512).fid, 0, 2); let lo = 0, hi = 0; sp.re.forEach((v, k) => { if (sp.f[k] < -20) { if (Math.abs(v) > Math.abs(lo)) lo = v; } else if (Math.abs(v) > Math.abs(hi)) hi = v; }); return [lo, hi]; };
+  const [a, b] = lines(sq()), [c, e] = lines(sq([0, 2]));
+  assert.ok(Math.abs(Math.abs(a) - Math.abs(b)) > 0.2 * Math.abs(a), 'sans cyclage : asymétrique (¹³C naturel)');
+  close(Math.abs(c) / Math.abs(e), 1, 0.02, 'avec cyclage : symétrique');
+  assert.ok(c * e < 0, 'antiphase');
 });
 console.log(`\n${n} tests réussis`);

@@ -15,7 +15,7 @@ export function hashParts() {
   return { id, q };
 }
 export function queryString(q) {
-  return Object.entries(q).map(([k, v]) => `${k}=${encodeURIComponent(String(v)).replace(/%2C/g, ',').replace(/%2B/g, '+')}`).join('&');
+  return Object.entries(q).map(([k, v]) => `${k}=${encodeURIComponent(String(v)).replace(/%2C/g, ',').replace(/%2B/g, '+').replace(/%3A/g, ':')}`).join('&');
 }
 /** remplace l'adresse sans créer d'entrée d'historique ni déclencher hashchange */
 export function writeHash(id, q) { history.replaceState(null, '', `#${id}?${queryString(q)}`); }

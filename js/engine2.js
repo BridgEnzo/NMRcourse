@@ -598,6 +598,54 @@ export function scanDelay(seq, params, idx, values) {
 }
 
 // ---------------------------------------------------------------------
+//  Cyclage de phase, notation Bruker : une liste de quarts de tour par impulsion
+//  (I.cyc, S.cyc : 0 = x, 1 = y, 2 = −x, 3 = −y) et pour le récepteur (acq.rcyc).
+//  Chaque liste se répète indépendamment ; le nombre de scans est le PPCM des longueurs.
+// ---------------------------------------------------------------------
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+export function cycleLength(seq) {
+  let n = 1;
+  for (const e of seq.events || []) {
+    const ls = e.type === 'pulse' ? [e.I && e.I.cyc, e.S && e.S.cyc] : e.type === 'acq' ? [e.rcyc] : [];
+    for (const l of ls) if (l && l.length) n = n * l.length / gcd(n, l.length);
+  }
+  return Math.min(n, 64);
+}
+/** séquence du scan k : phases résolues, phase récepteur dans acq.phase */
+export function resolveStep(seq, k) {
+  const at = (l, base) => l && l.length ? l[k % l.length] * 90 : base;
+  return {
+    ...seq, events: (seq.events || []).map(e => e.type === 'pulse'
+      ? { ...e, I: e.I ? { ...e.I, phase: at(e.I.cyc, e.I.phase) } : null, S: e.S ? { ...e.S, phase: at(e.S.cyc, e.S.phase) } : null }
+      : e.type === 'acq' ? { ...e, phase: at(e.rcyc, e.phase || 0) } : e),
+  };
+}
+/** applique la phase du récepteur φ à une FID (rotation e^{−iφ}, même convention que spectrum) */
+function receive(fid, deg) {
+  if (!deg) return fid;
+  const c = Math.cos(deg * DEG), s = Math.sin(deg * DEG), re = new Float64Array(fid.N), im = new Float64Array(fid.N);
+  for (let t = 0; t < fid.N; t++) { re[t] = fid.re[t] * c + fid.im[t] * s; im[t] = fid.im[t] * c - fid.re[t] * s; }
+  return { ...fid, re, im };
+}
+/**
+ * FID du cycle complet : chaque scan est reçu avec sa phase, puis on fait la moyenne.
+ * renvoie { fid (moyenne), scans: [fid reçue de chaque scan], n, rec: [phases récepteur] }
+ */
+export function cycledFID(seq, params, N = 1024, opt = {}) {
+  const n = cycleLength(seq), scans = [], rec = [];
+  let re = null, im = null, base = null;
+  for (let k = 0; k < n; k++) {
+    const sk = resolveStep(seq, k), acq = sk.events.find(e => e.type === 'acq');
+    const r = run(sk, params, opt);
+    const f = receive(computeFID(r.ens, params, acq, N), acq.phase || 0);
+    scans.push(f); rec.push(acq.phase || 0);
+    if (!re) { re = new Float64Array(f.N); im = new Float64Array(f.N); base = f; }
+    for (let t = 0; t < f.N; t++) { re[t] += f.re[t] / n; im[t] += f.im[t] / n; }
+  }
+  return { fid: { ...base, re, im }, scans, n, rec };
+}
+
+// ---------------------------------------------------------------------
 //  Spectre 2D (States, transformation de Fourier 2D, module)
 // ---------------------------------------------------------------------
 /** apod : fenêtre cos² en t₁ et en t₂ (supprime les « croix » de troncature, comme qsine SSB = 2 sous TopSpin) */
@@ -625,10 +673,10 @@ export function compute2D(seq, params, { ni = 64, N2 = 512, apod = false } = {})
   for (let k = 0; k < ni; k++) {
     const t1ms = k / sw1 * 1000;
     for (const ph of [0, 1]) {
-      const r = run(seq, p2, { t1ms, phaseShift: ph && shiftIdx >= 0 ? { [shiftIdx]: { [shiftCh]: -90 } } : null });
-      const fid = computeFID(r.ens, p2, acq, N2);
+      const opt = { t1ms, phaseShift: ph && shiftIdx >= 0 ? { [shiftIdx]: { [shiftCh]: -90 } } : null };
+      const fid = cycleLength(seq) > 1 ? cycledFID(seq, p2, N2, opt).fid : computeFID(run(seq, p2, opt).ens, p2, acq, N2);
       if (apod) for (let t = 0; t < N2; t++) { const w = Math.cos(Math.PI / 2 * t / N2) ** 2; fid.re[t] *= w; fid.im[t] *= w; }
-      const sp = spectrum(fid, acq.phase || 0, 1);
+      const sp = spectrum(fid, cycleLength(seq) > 1 ? 0 : acq.phase || 0, 1); // avec cyclage, la phase récepteur est déjà appliquée
       f2 = sp.f;
       (ph ? B : A).push(sp.re);
     }
