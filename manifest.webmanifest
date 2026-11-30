@@ -3,7 +3,7 @@
   "short_name": "RMN Visuelle",
   "description": "Cours interactif de RMN : impulsions, opérateurs produits, séquences et cartes 2D, à construire soi-même.",
   "lang": "fr",
-  "start_url": "./#zeeman",
+  "start_url": "./",
   "scope": "./",
   "id": "./",
   "display": "standalone",

@@ -1,6 +1,7 @@
 // Navigation entre chapitres, boucle d'animation
 import { $, $$, renderStatic } from './core.js';
 import { initPWA, openInstallHelp } from './pwa.js';
+import atome from './ch/atome.js';
 import zeeman from './ch/zeeman.js';
 import pulse from './ch/impulsion.js';
 import fid from './ch/fid.js';
@@ -20,10 +21,10 @@ import builder2 from './ch/sequence2.js';
 import biblio from './ch/biblio.js';
 import { chapterRefs } from './refs.js';
 
-const CH = [zeeman, pulse, fid, fourier, ppm, relax, echo, coupling, density, po, coh, inept, dept, twod, builder, builder2, biblio];
+const CH = [atome, zeeman, pulse, fid, fourier, ppm, relax, echo, coupling, density, po, coh, inept, dept, twod, builder, builder2, biblio];
 let cur = null;
 const GROUPS = [
-  ['Les bases', ['zeeman', 'impulsion', 'fid', 'fourier', 'ppm']],
+  ['Les bases', ['atome', 'zeeman', 'impulsion', 'fid', 'fourier', 'ppm']],
   ['Relaxation et échos', ['relaxation', 'echo']],
   ['Spins couplés', ['couplage', 'matrice', 'operateurs', 'coherences']],
   ['Séquences', ['inept', 'dept', 'rmn2d']],

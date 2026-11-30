@@ -4,27 +4,28 @@
 
 Une application web pour **comprendre la RMN par l'image**, pensée pour des étudiants de master : chaque équation est reliée au dessin qu'elle décrit. On bouge un curseur, les nombres changent dans la formule et le dessin bouge en même temps. Les couleurs sont les mêmes partout : x en rouge, y en vert, z en bleu.
 
-## Les 17 chapitres
+## Les 18 chapitres
 
 | # | Chapitre | Ce qu'on voit et manipule |
 |---|---|---|
-| 1 | Spin & Zeeman | niveaux d'énergie selon B₀, loi de Boltzmann, excès de population, ν₀ = γB₀/2π |
-| 2 | Impulsion | rotation θ = 2πν₁t_p, cos θ et sin θ sur le cercle, matrice de rotation chiffrée, calibration de p1 |
-| 3 | Précession & FID | un cercle qui tourne projeté en Mₓ(t) = cos et Mᵧ(t) = sin, enveloppe T₂, Euler |
-| 4 | Transformée de Fourier | « enroulement » de s(t)e^(−i2πft), aire sous cos·cos, construction du spectre, lorentzienne |
-| 5 | Déplacement chimique | ppm contre Hz selon le spectromètre, J constant en Hz, couplage fort et effet de toit (AB) |
-| 6 | Relaxation & Bloch | équations de Bloch, spirale de retour, inversion-récupération, annulation à T₁ ln 2 |
-| 7 | Écho de spin | isochromats en éventail, retournement, écho à 2τ, T₂ contre T₂*, ce qui est refocalisé |
-| 8 | Couplage J | composantes α/β, battements cos(πJt), doublet, en phase → antiphase |
-| 9 | Matrice densité | populations et cohérences, phaseurs complexes, Tr(σI), ordre de cohérence |
-| 10 | Opérateurs produits | le couplage comme rotation dans le plan (Iₓ, 2IᵧS_z), lien vecteurs/spectre |
-| 11 | Cohérences & gradients | diagrammes de chemins, cyclage de phase (somme de phaseurs), hélice des gradients, Σpγ G = 0 |
-| 12 | INEPT | la séquence étape par étape sur ¹H et ¹³C, gain (γH/γC)·sin(2πJτ) |
-| 13 | DEPT | intensité n·sin θ·cos^(n−1) θ des CH, CH₂, CH₃ ; DEPT-45/90/135 |
-| 14 | RMN 2D | FID incrémentés, interférogramme, carte avec pics diagonaux et croisés |
-| 15 | Concevoir : un spin | diagramme de séquence cliquable, blocs impulsions/délais/acquisition, isochromats, équation du bloc en cours, diagnostic |
-| 16 | Concevoir : deux spins | système ¹H–¹³C (CH) ou ¹H–¹H (AX : COSY, COSY-45, DQF-COSY), diagramme cliquable, matrice densité 4×4 exacte, impulsions par canal, gradients, découplage, bloc t₁ et carte 2D (HSQC), cyclage de phase avec phase du récepteur (INEPT, COSY, DQF-COSY), opérateurs produits à chaque bloc, défis |
-| 17 | Bibliographie | manuels commentés (Levitt, Keeler, Claridge, Ernst–Bodenhausen–Wokaun, Canet en français), cours gratuits, articles fondateurs avec DOI |
+| 1 | Atome, noyau, spin | atome et isotopes, spin nucléaire quantifié (2I + 1 orientations), règle de parité, moment magnétique μ = γħI, γ, abondance et sensibilité, spin ½ ou quadrupolaire ; noyau à construire proton par proton |
+| 2 | Spin & Zeeman | niveaux d'énergie selon B₀, loi de Boltzmann, excès de population, ν₀ = γB₀/2π |
+| 3 | Impulsion | rotation θ = 2πν₁t_p, cos θ et sin θ sur le cercle, matrice de rotation chiffrée, calibration de p1 |
+| 4 | Précession & FID | un cercle qui tourne projeté en Mₓ(t) = cos et Mᵧ(t) = sin, enveloppe T₂, Euler |
+| 5 | Transformée de Fourier | « enroulement » de s(t)e^(−i2πft), aire sous cos·cos, construction du spectre, lorentzienne |
+| 6 | Déplacement chimique | ppm contre Hz selon le spectromètre, J constant en Hz, couplage fort et effet de toit (AB) |
+| 7 | Relaxation & Bloch | équations de Bloch, spirale de retour, inversion-récupération, annulation à T₁ ln 2 |
+| 8 | Écho de spin | isochromats en éventail, retournement, écho à 2τ, T₂ contre T₂*, ce qui est refocalisé |
+| 9 | Couplage J | composantes α/β, battements cos(πJt), doublet, en phase → antiphase |
+| 10 | Matrice densité | populations et cohérences, phaseurs complexes, Tr(σI), ordre de cohérence |
+| 11 | Opérateurs produits | le couplage comme rotation dans le plan (Iₓ, 2IᵧS_z), lien vecteurs/spectre |
+| 12 | Cohérences & gradients | diagrammes de chemins, cyclage de phase (somme de phaseurs), hélice des gradients, Σpγ G = 0 |
+| 13 | INEPT | la séquence étape par étape sur ¹H et ¹³C, gain (γH/γC)·sin(2πJτ) |
+| 14 | DEPT | intensité n·sin θ·cos^(n−1) θ des CH, CH₂, CH₃ ; DEPT-45/90/135 |
+| 15 | RMN 2D | FID incrémentés, interférogramme, carte avec pics diagonaux et croisés |
+| 16 | Concevoir : un spin | diagramme de séquence cliquable, blocs impulsions/délais/acquisition, isochromats, équation du bloc en cours, diagnostic |
+| 17 | Concevoir : deux spins | système ¹H–¹³C (CH) ou ¹H–¹H (AX : COSY, COSY-45, DQF-COSY), diagramme cliquable, matrice densité 4×4 exacte, impulsions par canal, gradients, découplage, bloc t₁ et carte 2D (HSQC), cyclage de phase avec phase du récepteur (INEPT, COSY, DQF-COSY), opérateurs produits à chaque bloc, défis |
+| 18 | Bibliographie | manuels commentés (Levitt, Keeler, Claridge, Ernst–Bodenhausen–Wokaun, Canet en français), cours gratuits, articles fondateurs avec DOI |
 
 Chaque chapitre se termine par ses références (vérifiées : auteurs, revue, volume, pages, DOI), définies dans `js/refs.js`.
 
