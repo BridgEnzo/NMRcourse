@@ -1,5 +1,5 @@
 // Généré par tools/precache.mjs : ne pas modifier à la main.
-const VERSION = 'd7dc7b010c96';
+const VERSION = '6372fa89d4b0';
 const PRECACHE = [
   "./",
   "./css/app.css",
@@ -32,6 +32,7 @@ const PRECACHE = [
   "./js/core.js",
   "./js/diagram.js",
   "./js/engine2.js",
+  "./js/options.js",
   "./js/pwa.js",
   "./js/refs.js",
   "./js/seqedit.js",
