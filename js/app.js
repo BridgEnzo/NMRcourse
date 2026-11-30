@@ -1,6 +1,7 @@
 // Navigation entre chapitres, boucle d'animation
 import { $, $$, renderStatic, fitAllMath } from './core.js';
 import { initPWA, openInstallHelp } from './pwa.js';
+import { initOptions } from './options.js';
 import atome from './ch/atome.js';
 import zeeman from './ch/zeeman.js';
 import pulse from './ch/impulsion.js';
@@ -107,8 +108,8 @@ function renderHome() {
     ? `<a class="resume" href="#${last.id}" data-resume><span class="rk">Reprendre là où tu t'es arrêté</span><span class="rt2"><b>${li + 1}</b> ${last.nav}</span><span class="rbar"><i style="width:${Math.round((p.pos[last.id] || 0) * 100)}%"></i></span><span class="note">${Math.round((p.pos[last.id] || 0) * 100)} % du chapitre lu</span></a>`
     : `<a class="resume" href="#${CH[0].id}"><span class="rk">Commencer le cours</span><span class="rt2"><b>1</b> ${CH[0].nav}</span><span class="note">${DESC[CH[0].id]}</span></a>`;
   root.innerHTML = `<div class="home">
-    <header class="hero"><h1 id="h-accueil">RMN Visuelle</h1>
-      <p>Un cours interactif de résonance magnétique nucléaire : chaque équation est reliée à son dessin. De l'atome jusqu'à la conception de tes propres séquences.</p></header>
+    <div class="hero"><h1 id="h-accueil">RMN Visuelle</h1>
+      <p>Un cours interactif de résonance magnétique nucléaire : chaque équation est reliée à son dessin. De l'atome jusqu'à la conception de tes propres séquences.</p></div>
     <div class="hgrid">
       ${resume}
       <div class="hstat"><span class="big">${read}<small> / ${n}</small></span><span>chapitres lus</span>
@@ -209,6 +210,7 @@ function trackScroll() {
 function start() {
   build();
   initPWA();
+  initOptions($('#panel'), () => { if (cur && cur !== HOME) cur.draw(); });
   $('#panel').insertAdjacentHTML('beforeend', '<div class="instp"><button id="instp">Installer l\'application (icône, hors connexion)</button></div>');
   $('#instp').onclick = e => { e.stopPropagation(); openMenu(false); openInstallHelp(); };
   show();

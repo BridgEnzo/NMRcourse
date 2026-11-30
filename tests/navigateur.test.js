@@ -25,7 +25,9 @@ const BASE = `http://localhost:${server.address().port}/`;
 
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 let n = 0, echecs = 0;
+const FILTRE = process.env.FILTRE ? new RegExp(process.env.FILTRE, 'i') : null; // ex. FILTRE=menu
 async function test(name, fn) {
+  if (FILTRE && !FILTRE.test(name)) return;
   try { await fn(); n++; console.log('✓', name); }
   catch (e) { echecs++; console.log('✗', name, '\n   ', e.message.split('\n').slice(0, 6).join('\n    ')); }
 }
@@ -125,6 +127,50 @@ await test('accueil : « Reprendre » ramène au chapitre et à la position de l
   await pg.click('.resume'); await pg.waitForTimeout(1000);
   const f = await pg.evaluate(() => scrollY / (document.documentElement.scrollHeight - innerHeight));
   assert.ok(Math.abs(f - 0.5) < 0.1, `position ${f.toFixed(2)} au lieu de 0,50`);
+  await pg.context().close();
+});
+
+for (const [nom, opts] of [['ordinateur', {}], ['téléphone', { viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true }]]) {
+  await test(`${nom} : le menu ouvert n'est recouvert par rien, sur chaque vue`, async () => {
+    const pg = await page(opts), pb = [];
+    for (const id of VUES) {
+      await aller(pg, id, 300);
+      await pg.click('#menu'); await pg.waitForTimeout(150);
+      // on sonde une grille de points du menu : chacun doit appartenir au menu lui-même
+      const cache = await pg.evaluate(() => {
+        const p = document.getElementById('panel'), r = p.getBoundingClientRect(), out = [];
+        for (let i = 1; i < 6; i++) for (let j = 1; j < 6; j++) {
+          const x = r.left + r.width * i / 6, y = r.top + Math.min(r.height, innerHeight - r.top - 2) * j / 6;
+          const e = document.elementFromPoint(x, y);
+          if (e && !p.contains(e)) out.push(e.tagName.toLowerCase() + (e.className ? '.' + String(e.className).split(' ')[0] : ''));
+        }
+        return [...new Set(out)];
+      });
+      if (cache.length) pb.push(`${id} : menu recouvert par ${cache.join(', ')}`);
+      await pg.keyboard.press('Escape');
+    }
+    assert.deepEqual(pb, []);
+    await pg.context().close();
+  });
+}
+
+await test('options : thème clair/sombre appliqué aux pages et aux dessins, gardé au rechargement', async () => {
+  const pg = await page({ colorScheme: 'light' });
+  await aller(pg, 'impulsion', 700);
+  const fond = () => pg.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const pixel = () => pg.evaluate(() => document.querySelector('#p_s').toDataURL()); // l'image entière du dessin
+  const avant = await fond();
+  await pg.click('#menu'); await pg.click('#o_theme [data-v="dark"]'); await pg.waitForTimeout(300);
+  assert.notEqual(await fond(), avant, 'le fond de page change');
+  assert.equal(await pg.getAttribute('html', 'data-theme'), 'dark');
+  await pg.reload(); await pg.waitForTimeout(1200);
+  assert.equal(await pg.getAttribute('html', 'data-theme'), 'dark', 'thème gardé au rechargement');
+  const p1 = await pixel();
+  await pg.click('#themebtn'); await pg.waitForTimeout(300); // bouton rapide : repasse en clair
+  assert.equal(await pg.getAttribute('html', 'data-theme'), 'light');
+  assert.notEqual(await pixel(), p1, 'le dessin est redessiné avec les couleurs du thème');
+  await pg.click('#menu'); await pg.click('#o_texte [data-v="grand"]');
+  assert.equal(await pg.evaluate(() => getComputedStyle(document.body).fontSize), '18.5px', 'texte agrandi');
   await pg.context().close();
 });
 

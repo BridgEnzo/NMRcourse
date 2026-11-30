@@ -13,6 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="RMN Visuelle">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>/* options gardées (thème, taille du texte), appliquées avant l'affichage */try{var t=localStorage.getItem('rmnv.theme'),x=localStorage.getItem('rmnv.texte');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(x==='grand')document.documentElement.dataset.texte='grand'}catch(e){}</script>
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <script defer src="vendor/katex/katex.min.js"></script>
 <link rel="stylesheet" href="css/app.css">
@@ -27,6 +28,7 @@
       <button id="menu" class="cur" aria-expanded="false" aria-controls="panel"><span id="curn"></span><span id="curt"></span><span class="chev" aria-hidden="true">▾</span></button>
       <button id="next" class="arr" aria-label="Chapitre suivant">›</button>
     </div>
+    <button id="themebtn" class="inst themeb" aria-label="Changer de thème">☾</button>
     <button id="install" class="inst" hidden aria-label="Installer l'application"><span aria-hidden="true">⤓</span><span class="lbl"> Installer</span></button>
   </div>
   <div class="prog" aria-hidden="true"><i id="progbar"></i></div>
