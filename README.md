@@ -67,6 +67,10 @@ vendor/katex/         KaTeX (MIT) embarqué : fonctionne hors ligne
 
 Ajouter un chapitre : créer `js/ch/xxx.js` sur le modèle des autres (objet avec `id`, `nav`, `html`, `init`, `draw`, `tick`) et l'ajouter à la liste `CH` de `js/app.js`. Dans les textes, `{{ch:id}}` est remplacé par le numéro du chapitre correspondant.
 
+## Page d'accueil et progression
+
+L'application s'ouvre sur une page d'accueil : **Reprendre là où tu t'es arrêté** ramène au dernier chapitre ouvert, à l'endroit exact du texte ; dessous, le plan du cours avec une phrase par chapitre et l'état de lecture (● commencé, ✓ lu). La progression est gardée dans le navigateur de l'appareil et peut être effacée depuis l'accueil. On y revient par le titre « RMN Visuelle » ou par « ⌂ Accueil » dans le menu des chapitres.
+
 ## Installer l'application (téléphone ou ordinateur)
 
 RMN Visuelle s'installe comme une application, avec son icône, en plein écran, et fonctionne **hors connexion** après la première visite :
