@@ -21,6 +21,7 @@ Claude apparaît seulement en co-auteur, dans la dernière ligne du message :
 ## Avant chaque commit
 
 - `npm test` : moteur de simulation et application installable.
+- `npm run test:navigateur` : les 19 vues dans Chromium (erreurs, débordements, formules, accessibilité axe-core en thème clair et sombre, liens partageables, carte 2D, reprise de lecture). Première fois : `npm ci && npx playwright install chromium`. Aucune violation d'accessibilité n'est tolérée.
 - Après tout ajout ou modification d'un fichier servi (js, css, html, icônes) : `npm run precache`, sinon le test de `sw.js` échoue et l'application hors connexion garde l'ancienne version.
 - Vérifier les chapitres touchés dans un navigateur, sur ordinateur et sur mobile (390 px de large).
 

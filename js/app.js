@@ -214,6 +214,8 @@ function start() {
   show();
   window.addEventListener('hashchange', show);
   window.addEventListener('scroll', trackScroll, { passive: true });
+  // les polices de KaTeX peuvent arriver après la première mesure des formules : on remesure
+  if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (cur && cur !== HOME) fitAllMath(cur.root); });
   new ResizeObserver(() => { if (!cur || cur === HOME) return; cur.draw(); fitAllMath(cur.root); }).observe($('main'));
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => cur && cur !== HOME && cur.draw());
   let last = performance.now();

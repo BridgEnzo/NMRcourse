@@ -81,7 +81,7 @@ RMN Visuelle s'installe comme une application, avec son icône, en plein écran,
 
 Le menu des chapitres contient aussi « Installer l'application », avec ces instructions. Quand le site change, l'application propose « Nouvelle version disponible – Recharger ».
 
-Pour les développeurs : après avoir ajouté ou modifié un fichier, lancer `npm run precache` pour mettre à jour la liste des fichiers gardés hors connexion (`sw.js`). Un test le vérifie.
+Pour les développeurs : `npm test` vérifie le moteur et l'application installable ; `npm run test:navigateur` ouvre les 19 vues dans Chromium et vérifie l'affichage, l'accessibilité (axe-core, thèmes clair et sombre) et les parcours principaux (première fois : `npm ci && npx playwright install chromium`). GitHub lance les deux à chaque envoi. Après avoir ajouté ou modifié un fichier, lancer `npm run precache` pour mettre à jour la liste des fichiers gardés hors connexion (`sw.js`). Un test le vérifie.
 
 ## Partager une séquence
 

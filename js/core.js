@@ -59,10 +59,15 @@ export function fitMath(box) {
     if (h.classList.contains('kwrap')) { render(h, src.s, src.display); h.classList.remove('kwrap'); } // repart de l'affichage normal
     const k = h.querySelector('.katex'); if (!k) continue;
     k.style.fontSize = '';
+    const over = () => box.scrollWidth > box.clientWidth + 1; // c'est la boîte, marges comprises, qui doit tenir
     const sw = k.scrollWidth;
-    if (sw <= cw) continue;
-    const r = (cw - 6) / sw;
-    if (r >= 0.7 || !src.display) { k.style.fontSize = (Math.max(0.7, r) * 1.21) + 'em'; continue; }
+    if (sw <= cw && !over()) continue;
+    let size = Math.max(0.7, Math.min(1, (cw - 6) / sw)) * 1.21;
+    k.style.fontSize = size + 'em';
+    for (let it = 0; it < 4 && over() && size > 0.7 * 1.21 + 1e-6; it++) { // ajustement fin sur le débordement réel
+      size = Math.max(0.7 * 1.21, size * (box.clientWidth - 2) / box.scrollWidth); k.style.fontSize = size + 'em';
+    }
+    if (!over() || !src.display) continue;
     render(h, '\\displaystyle ' + src.s, false); h.classList.add('kwrap');
     const k2 = h.querySelector('.katex'); if (!k2) continue;
     k2.style.fontSize = (0.85 * 1.21) + 'em';
