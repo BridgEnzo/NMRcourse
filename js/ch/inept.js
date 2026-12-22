@@ -1,4 +1,4 @@
-import { $, C, H, nf, nt, col, tex, setup, arrow, text, plot, slider, lorentz, coalesce, TAU } from '../core.js';
+import { $, C, H, nf, nt, col, tex, setup, arrow, text, disque, jauge, plot, slider, lorentz, coalesce, TAU } from '../core.js';
 import { run, FRAME_STRIDE, DEFAULT_PARAMS } from '../engine2.js';
 import { seqDiagram, pickable } from '../diagram.js';
 
@@ -31,23 +31,14 @@ function simulate() {
 const vec = (f, sp, c) => { const b = (sp * 2 + c) * FRAME_STRIDE; return [f.v[b], f.v[b + 1], f.v[b + 2]]; };
 function panel(cv, title, [a, b], lab) {
   const [g, w, h] = setup(cv), c = C();
-  const cx = w * 0.42, cy = h / 2 + 6, r = Math.min(w * 0.36, h * 0.38);
-  text(g, title, 8, 16, c.ink, '700 14px system-ui');
-  g.strokeStyle = c.line; g.lineWidth = 1.2; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke();
-  g.strokeStyle = c.x; g.beginPath(); g.moveTo(cx - r - 6, cy); g.lineTo(cx + r + 6, cy); g.stroke();
-  g.strokeStyle = c.y; g.beginPath(); g.moveTo(cx, cy + r + 6); g.lineTo(cx, cy - r - 6); g.stroke();
-  text(g, 'x', cx + r + 2, cy + 14, c.x, '600 12px system-ui'); text(g, 'y', cx + 5, cy - r - 2, c.y, '600 12px system-ui');
-  arrow(g, cx, cy, cx + b[0] * r, cy - b[1] * r, c.b, 3);
-  arrow(g, cx, cy, cx + a[0] * r, cy - a[1] * r, c.a, 3);
-  arrow(g, cx, cy, cx + (a[0] + b[0]) / 2 * r, cy - (a[1] + b[1]) / 2 * r, c.m, 4.5);
-  // jauges z
-  const zx = w - 34;
-  [[a, c.a, 0], [b, c.b, 14]].forEach(([q, cc, dx]) => {
-    g.strokeStyle = c.line; g.lineWidth = 8; g.beginPath(); g.moveTo(zx + dx, cy - r); g.lineTo(zx + dx, cy + r); g.stroke();
-    g.strokeStyle = cc; g.beginPath(); g.moveTo(zx + dx, cy); g.lineTo(zx + dx, cy - q[2] * r); g.stroke();
-  });
-  text(g, 'z', zx + 3, cy - r - 6, c.z, '600 12px system-ui');
-  text(g, `${lab} α`, cx - r, h - 6, c.a, '600 11px system-ui'); text(g, `${lab} β`, cx, h - 6, c.b, '600 11px system-ui');
+  const r = Math.min((w - 74) / 2, h / 2 - 28), cx = 14 + r + Math.max(0, (w - 74 - 2 * r) / 2), cy = h / 2 + 2, zx = cx + r + 34, ep = Math.max(0.7, Math.min(1.1, r / 70));
+  text(g, title, 6, 16, c.ink, '700 14px system-ui');
+  disque(g, cx, cy, r, [[c.x, 'x'], [c.y, 'y']], 4);
+  arrow(g, cx, cy, cx + b[0] * r, cy - b[1] * r, c.b, 3 * ep);
+  arrow(g, cx, cy, cx + a[0] * r, cy - a[1] * r, c.a, 3 * ep);
+  arrow(g, cx, cy, cx + (a[0] + b[0]) / 2 * r, cy - (a[1] + b[1]) / 2 * r, c.m, 4.5 * ep);
+  jauge(g, zx, cy, r, a[2], c.a); jauge(g, zx + 14, cy, r, b[2], c.b); text(g, 'z', zx + 7, cy - r - 5, c.z, '600 13px system-ui', 'center');
+  text(g, `${lab} α`, w / 2 - 8, h - 6, c.a, '600 12px system-ui', 'right'); text(g, `${lab} β`, w / 2 + 8, h - 6, c.b, '600 12px system-ui');
 }
 function goStep(k, play) {
   s.step = k; const [a, b] = sim.range(k);
@@ -81,7 +72,7 @@ function draw() {
       sp.push([f, ca[1] * lorentz(f, s.J / 2, 0.08)[0] + cb[1] * lorentz(f, -s.J / 2, 0.08)[0]]);
       ref.push([f, G * lorentz(f, s.J / 2, 0.08)[0] + G * lorentz(f, -s.J / 2, 0.08)[0]]);
     }
-    plot($('#i_sp', R), [{ pts: ref, color: c.mut, w: 1.6 }, { pts: sp, color: c.acc, w: 2.2 }], { xmin: -250, xmax: 250, rev: true, title: 'spectre ¹³C : INEPT (violet) / 90° directe (gris)' });
+    plot($('#i_sp', R), [{ pts: ref, color: c.mut, w: 1.6 }, { pts: sp, color: c.m, w: 2.2 }], { xmin: -250, xmax: 250, rev: true, title: 'spectre ¹³C (gris : 90° directe)' });
   }
   $('#i_sp', R).hidden = s.step !== 6;
   tex($('#i_e', R), String.raw`\text{gain} = \frac{\gamma_H}{\gamma_C}\sin(2\pi J\tau) = 3{,}98\times\sin(360^\circ\times${nf(s.J, 0)}\times${nf(s.tau / 1000, 5)}) = ${col(H.o, nf(Math.sin(TAU * s.J * s.tau / 1000) / G))}\qquad \tau_{\text{opt}}=\frac{1}{4J}=${nf(250 / s.J)}\ \text{ms}`);
@@ -137,7 +128,7 @@ export default {
   tick(dt) {
     if (s.pause > 0) { s.pause -= dt; if (s.pause <= 0) { s.pause = 0; if (s.all) goStep(s.step + 1, true); } return; }
     if (!s.play) return;
-    s.fi = Math.min(s.end, s.fi + Math.max(1, Math.round(dt * 45)));
+    s.reste = (s.reste || 0) + dt * 32; const pas = Math.floor(s.reste); if (!pas) return; s.reste -= pas; s.fi = Math.min(s.end, s.fi + pas);
     if (s.fi >= s.end) { s.play = false; if (s.all && s.step < STEPS.length - 1) s.pause = 0.9; else s.all = false; }
     draw();
   },

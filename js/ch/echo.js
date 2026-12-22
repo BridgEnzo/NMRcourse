@@ -1,4 +1,4 @@
-import { $, C, H, nf, nt, col, tex, setup, arrow, plot, slider, text, TAU } from '../core.js';
+import { $, C, H, nf, nt, col, tex, setup, arrow, plot, slider, text, disque, nuance, boule, TAU } from '../core.js';
 
 // isochromats : quantiles d'une gaussienne
 function q(p) { // inverse de la loi normale (approximation rationnelle)
@@ -31,19 +31,16 @@ function sig(t) {
 function draw() {
   const c = C();
   {
-    const [g, w, h] = setup($('#e_c', R)), cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.4, e = Math.exp(-s.t / s.T2);
-    g.strokeStyle = c.line; g.lineWidth = 1.2; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke();
-    g.strokeStyle = c.x; g.beginPath(); g.moveTo(cx - r - 6, cy); g.lineTo(cx + r + 6, cy); g.stroke();
-    g.strokeStyle = c.y; g.beginPath(); g.moveTo(cx, cy + r + 6); g.lineTo(cx, cy - r - 6); g.stroke();
-    text(g, 'x', cx + r + 2, cy + 15, c.x); text(g, 'y', cx + 6, cy - r - 2, c.y);
+    const [g, w, h] = setup($('#e_c', R)), cx = w / 2, cy = h / 2 + 8, r = Math.min(w / 2 - 24, h / 2 - 22), e = Math.exp(-s.t / s.T2);
+    disque(g, cx, cy, r, [[c.x, 'x'], [c.y, 'y']]);
     shown.forEach((gq, k) => {
       const p = phi(gq * s.dnu, s.t), hue = k / (SHOW - 1);
-      const col2 = `hsl(${220 - hue * 200} 70% 50%)`;
+      const col2 = nuance(hue);
       arrow(g, cx, cy, cx + Math.cos(p) * r * e, cy - Math.sin(p) * r * e, col2, 1.6, 0.8);
     });
     const [re, im] = sig(s.t);
     arrow(g, cx, cy, cx + re * r, cy - im * r, c.m, 4.5);
-    text(g, s.t < s.tau ? 'défocalisation' : s.t < 2 * s.tau ? 'refocalisation' : s.t < 2 * s.tau + 0.05 ? 'ÉCHO' : 'après l\'écho', 8, 18, c.mut, '600 12px system-ui');
+    text(g, s.t < s.tau ? 'défocalisation' : s.t < 2 * s.tau ? 'refocalisation' : s.t < 2 * s.tau + 0.05 ? 'ÉCHO' : 'après l\'écho', 6, 14, s.t >= 2 * s.tau && s.t < 2 * s.tau + 0.05 ? c.m : c.ink, '600 14px system-ui');
   }
   const key = [s.tau, s.dnu, s.T2, s.phase].join();
   if (cache.key !== key) { // courbes recalculées seulement quand un paramètre change
@@ -57,9 +54,9 @@ function draw() {
   const { sp, env, fidp } = cache, Tm = TM();
   plot($('#e_p', R), [
     { pts: env, color: c.mut, w: 1.2, dash: true },
-    { pts: fidp, color: c.line, w: 1.6 },
+    { pts: fidp, color: c.mut, w: 1.5, alpha: 0.7 },
     { pts: sp.filter(p => p[0] <= s.t), color: c.m, w: 2.4 },
-  ], { xmin: 0, xmax: Tm, ymin: 0, ymax: 1.05, marks: [{ x: s.tau, color: c.b1 }, { x: 2 * s.tau, color: c.m }], xlabel: 't (s) →', title: '|Mxy| : écho (violet), sans 180° (gris)' });
+  ], { xmin: 0, xmax: Tm, ymin: 0, ymax: 1.05, marks: [{ x: s.tau, color: c.b1 }, { x: 2 * s.tau, color: c.m }], xlabel: 't (s) →', title: 'écho (violet), sans 180° (gris)' });
   eqs();
 }
 function eqs() {
@@ -69,7 +66,7 @@ function eqs() {
     ? String.raw`\varphi_k(t)=2\pi\,\delta_k\,t=360^\circ\times${nf(d)}\times${nf(t)}=${col(H.o, nf(p, 0) + '^\\circ')}`
     : String.raw`\varphi_k(t)=\underbrace{${ph}}_{\text{180° à }\tau}+2\pi\delta_k(t-\tau)=${s.phase === 'x' ? String.raw`2\pi\delta_k(t-2\tau)` : String.raw`\pi+2\pi\delta_k(t-2\tau)`}=${col(H.o, nf(p, 0) + '^\\circ')}`);
 }
-const btn = () => { $('#e_an', R).textContent = s.play ? '⏸ Pause' : '▶ Lancer'; };
+const btn = () => { $('#e_an', R).textContent = s.play ? '❚❚ Pause' : '▶ Lancer'; };
 
 export default {
   id: 'echo', nav: 'Écho de spin',
@@ -118,7 +115,7 @@ export default {
   draw,
   tick(dt) {
     if (!s.play) return;
-    st.set(Math.min(TM(), s.t + dt * 0.25));
+    st.set(Math.min(TM(), s.t + dt * 0.13));
     if (s.t >= TM()) { s.play = false; btn(); }
     draw();
   },

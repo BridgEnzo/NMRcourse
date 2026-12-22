@@ -1,4 +1,4 @@
-import { $, C, H, nf, nt, col, tex, setup, arrow, dash, text, slider, TAU } from '../core.js';
+import { $, C, H, nf, nt, col, tex, setup, arrow, dash, text, disque, trace, boule, slider, TAU } from '../core.js';
 
 const s = { t: 0, nu: 1, T2: 1.5, play: false };
 const TMAX = 3;
@@ -12,13 +12,10 @@ function draw() {
   const cx = m + size / 2, cy = m + size / 2;
   const rx0 = m + size + 14, rx1 = w - m, by0 = m + size + 14, by1 = h - m;
   const TX = t => rx0 + t / TMAX * (rx1 - rx0), TY = t => by0 + t / TMAX * (by1 - by0);
-  g.strokeStyle = c.line; g.lineWidth = 1.2; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke();
-  g.strokeStyle = c.x; g.lineWidth = 1.4; g.beginPath(); g.moveTo(cx - r - 6, cy); g.lineTo(cx + r + 6, cy); g.stroke();
-  g.strokeStyle = c.y; g.beginPath(); g.moveTo(cx, cy + r + 6); g.lineTo(cx, cy - r - 6); g.stroke();
-  text(g, 'x', cx + r - 2, cy + 15, c.x); text(g, 'y', cx + 6, cy - r + 4, c.y);
+  disque(g, cx, cy, r, [[c.x], [c.y]], 5); text(g, 'x', cx + r - 12, cy + 15, c.x); text(g, 'y', cx + 6, cy - r + 13, c.y);
   g.strokeStyle = c.y; g.lineWidth = 1; g.beginPath(); g.moveTo(rx0, cy); g.lineTo(rx1, cy); g.stroke();
   g.strokeStyle = c.x; g.beginPath(); g.moveTo(cx, by0); g.lineTo(cx, by1); g.stroke();
-  text(g, 't →', rx1 - 22, cy + 16, c.mut, '12px system-ui'); text(g, 't ↓', cx + 8, by1 - 2, c.mut, '12px system-ui');
+  text(g, 't →', rx1, cy + r + 2, c.mut, '12px system-ui', 'right'); text(g, 't ↓', cx + 8, by1 - 2, c.mut, '12px system-ui');
   text(g, 'Mᵧ(t)', rx0 + 4, m + 12, c.y); text(g, 'Mₓ(t)', m, by0 + 14, c.x);
   g.save(); g.setLineDash([3, 4]); g.strokeStyle = c.mut; g.lineWidth = 1;
   [1, -1].forEach(sg => {
@@ -27,10 +24,9 @@ function draw() {
   });
   g.restore();
   const n = Math.max(2, Math.ceil(s.t / TMAX * 500));
-  g.lineWidth = 2.2; g.strokeStyle = c.y; g.beginPath();
-  for (let k = 0; k <= n; k++) { const t = k / n * s.t; k ? g.lineTo(TX(t), cy - my(t) * r) : g.moveTo(TX(t), cy - my(t) * r); } g.stroke();
-  g.strokeStyle = c.x; g.beginPath();
-  for (let k = 0; k <= n; k++) { const t = k / n * s.t; k ? g.lineTo(cx + mx(t) * r, TY(t)) : g.moveTo(cx + mx(t) * r, TY(t)); } g.stroke();
+  const T = Array.from({ length: n + 1 }, (_, k) => k / n * s.t);
+  trace(g, T.map(t => [TX(t), cy - my(t) * r]), c.y, 2.2); trace(g, T.map(t => [cx + mx(t) * r, TY(t)]), c.x, 2.2);
+  helice(g, c, rx0, by0, rx1 - rx0, by1 - by0);
   g.strokeStyle = c.m; g.globalAlpha = 0.35; g.lineWidth = 1.5; g.beginPath();
   for (let k = 0; k <= n; k++) { const t = k / n * s.t, X = cx + mx(t) * r, Y = cy - my(t) * r; k ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.stroke(); g.globalAlpha = 1;
   const tx = cx + mx(s.t) * r, ty = cy - my(s.t) * r;
@@ -39,11 +35,17 @@ function draw() {
   g.strokeStyle = c.x; g.beginPath(); g.moveTo(cx, cy); g.lineTo(tx, cy); g.stroke();
   g.strokeStyle = c.y; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx, ty); g.stroke(); g.globalAlpha = 1;
   arrow(g, cx, cy, tx, ty, c.m, 3.5);
-  g.fillStyle = c.y; g.beginPath(); g.arc(TX(s.t), ty, 4.5, 0, TAU); g.fill();
-  g.fillStyle = c.x; g.beginPath(); g.arc(tx, TY(s.t), 4.5, 0, TAU); g.fill();
+  boule(g, TX(s.t), ty, 5.5, c.y); boule(g, tx, TY(s.t), 5.5, c.x);
   const ph = TAU * s.nu * s.t;
   g.strokeStyle = c.b1; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r * 0.22, 0, -(ph % TAU), s.nu > 0); g.stroke();
   eqs();
+}
+/** le signal complexe s(t) = Mₓ + i Mᵧ : une hélice qui avance avec le temps et se resserre */
+function helice(g, c, x, y, w, h) {
+  if (w < 90 || h < 60) return; const cy = y + h * 0.56, a = Math.min(h * 0.36, w * 0.16), L = w - 30 - a * 0.6, P = t => [x + 16 + t / TMAX * L + mx(t) * a * 0.55, cy - my(t) * a + mx(t) * a * 0.3];
+  g.strokeStyle = 'rgba(178,214,215,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 16, cy); g.lineTo(x + 16 + L, cy); g.stroke();
+  const Q = Array.from({ length: 260 }, (_, k) => P(k / 259 * TMAX)); trace(g, Q, c.m, 1.2, null, 0.22); const n = Math.max(2, Math.round(s.t / TMAX * 259)); trace(g, Q.slice(0, n + 1), c.m, 2.2);
+  const q = P(s.t); arrow(g, x + 16 + s.t / TMAX * L, cy, q[0], q[1], c.m, 3); text(g, 'les deux à la fois : s(t)', x + w, y + 14, c.mut, '12px system-ui', 'right');
 }
 function eqs() {
   const t = s.t, ph = 360 * s.nu * t, e = Math.exp(-t / s.T2);
@@ -53,7 +55,7 @@ function eqs() {
   tex($('#f_e3', R), String.raw`s(t) = ${col(H.x, 'M_x')} + i\,${col(H.y, 'M_y')} = M_0\,e^{\,i 2\pi\nu t}\,e^{-t/T_2} = ${nf(mx(t))} ${my(t) < 0 ? '-' : '+'} ${nf(Math.abs(my(t)))}\,i`);
   tex($('#f_l', R), String.raw`\begin{aligned}${Mx}&=\cos(${nf(ph, 0)}^\circ)\,e^{-t/T_2}=${col(H.x, nf(mx(t)))}\\ ${My}&=\sin(${nf(ph, 0)}^\circ)\,e^{-t/T_2}=${col(H.y, nf(my(t)))}\end{aligned}`);
 }
-const btn = () => { $('#f_an', R).textContent = s.play ? '⏸ Pause' : '▶ Lancer le FID'; };
+const btn = () => { $('#f_an', R).textContent = s.play ? '❚❚ Pause' : '▶ Lancer le FID'; };
 
 export default {
   id: 'fid', nav: 'Précession & FID',
@@ -91,7 +93,7 @@ export default {
   draw,
   tick(dt) {
     if (!s.play) return;
-    st.set(Math.min(TMAX, s.t + dt * 0.5));
+    st.set(Math.min(TMAX, s.t + dt * 0.32));
     if (s.t >= TMAX) { s.play = false; btn(); }
     draw();
   },

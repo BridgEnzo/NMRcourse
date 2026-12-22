@@ -1,4 +1,4 @@
-import { $, C, H, nf, nt, col, tex, setup, arrow, dash, text, sphere, dragView, slider, DEG, TAU } from '../core.js';
+import { $, C, H, nf, nt, col, tex, setup, arrow, dash, text, disque, boule, trace, titre, sphere, dragView, slider, DEG, TAU } from '../core.js';
 
 const s = { tp: 10, ph: 'x', anim: null, trail: [] };
 const NU1 = 25; // kHz
@@ -8,13 +8,10 @@ let R, sl;
 
 function plane() {
   const [g, w, h] = setup($('#p_pl', R)), c = C();
-  const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.36;
+  const cx = w / 2, cy = h / 2, r = Math.min(w * 0.4, h * 0.39);
   const tr = s.ph === 'x' ? { col: c.y, lab: '−y' } : { col: c.x, lab: '+x' };
   const t = th(s.tp) * DEG, ct = Math.cos(t), st = Math.sin(t);
-  g.strokeStyle = c.line; g.lineWidth = 1.2; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke();
-  g.lineWidth = 1.4; g.strokeStyle = c.z; g.beginPath(); g.moveTo(cx, cy + r * 1.2); g.lineTo(cx, cy - r * 1.2); g.stroke();
-  g.strokeStyle = tr.col; g.beginPath(); g.moveTo(cx - r * 1.2, cy); g.lineTo(cx + r * 1.2, cy); g.stroke();
-  text(g, 'z', cx + 5, cy - r * 1.2 + 10, c.z); text(g, tr.lab, cx + r * 1.2 - 16, cy - 6, tr.col);
+  disque(g, cx, cy, r, [[tr.col], [c.z, 'z']], r * 0.16); text(g, tr.lab, cx + r * 1.2 - 12, cy - 14, tr.col);
   const tx = cx + r * st, ty = cy - r * ct;
   g.strokeStyle = c.b1; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r * 0.28, -Math.PI / 2, -Math.PI / 2 + t); g.stroke();
   text(g, 'θ', cx + r * 0.32 * Math.sin(Math.min(t, 6) / 2) + 2, cy - r * 0.32 * Math.cos(Math.min(t, 6) / 2), c.b1);
@@ -36,7 +33,7 @@ function calib() {
   g.strokeStyle = c.acc; g.lineWidth = 2; g.beginPath();
   for (let k = 0; k <= 200; k++) { const tp = k / 5, v = Math.sin(th(tp) * DEG); k ? g.lineTo(X(tp), Y(v)) : g.moveTo(X(tp), Y(v)); }
   g.stroke();
-  g.fillStyle = c.b1; g.beginPath(); g.arc(X(s.tp), Y(Math.sin(th(s.tp) * DEG)), 5, 0, TAU); g.fill();
+  boule(g, X(s.tp), Y(Math.sin(th(s.tp) * DEG)), 6, c.b1);
 }
 function eqs() {
   const d = th(s.tp), t = d * DEG, c = Math.cos(t), si = Math.sin(t);
@@ -102,7 +99,7 @@ export default {
   draw,
   tick(dt) {
     if (!s.anim) return;
-    sl.set(Math.min(s.anim.target, s.tp + dt * 6));
+    sl.set(Math.min(s.anim.target, s.tp + dt * 5));
     if (s.tp >= s.anim.target) s.anim = null;
     trail(); draw();
   },

@@ -1,4 +1,4 @@
-import { $, C, H, nf, nt, col, tex, setup, text, plot, slider, lorentz, TAU } from '../core.js';
+import { $, C, H, nf, nt, col, tex, setup, text, titre, rgba, plot, slider, lorentz, TAU } from '../core.js';
 
 const s = { k: 6, m: 0.35, nA: 2.5, nX: -1.5, play: false, acc: 0 };
 const NI = 48, SW1 = 8, T2 = 1.2;    // incréments t₁, largeur spectrale F1 (Hz), T₂
@@ -19,7 +19,7 @@ function draw() {
   // ---- empilement de FID (partie réelle) ----
   {
     const [g, w, h] = setup($('#t_w', R)), rows = 16, Tm = 2.5;
-    text(g, 'FID (t₂ →) pour t₁ croissant ↓', 8, 14, c.mut, '12px system-ui');
+    titre(g, 'une FID par t₁ (↓)', 8, 15, w - 12, c.ink);
     for (let r = 0; r < rows; r++) {
       const kk = Math.round(r * (NI - 1) / (rows - 1)), tt1 = kk * dt1(), y0 = 26 + r * (h - 34) / rows, amp = (h - 34) / rows * 0.9;
       g.strokeStyle = Math.abs(kk - s.k) <= (NI - 1) / (rows - 1) / 2 ? c.b1 : c.ink;
@@ -40,12 +40,12 @@ function draw() {
     for (let k = 0; k < NI; k++) { ptsA.push([k * dt1(), rowAmp(k * dt1(), 0)]); ptsX.push([k * dt1(), rowAmp(k * dt1(), 1)]); }
     plot($('#t_i', R), [{ pts: ptsA, color: c.a, w: 2 }, { pts: ptsX, color: c.b, w: 2 }], {
       xmin: 0, xmax: (NI - 1) * dt1(), ymin: -1.05, ymax: 1.05, marks: [{ x: t1 }], xlabel: 't₁ (s) →',
-      dots: [{ x: t1, y: rowAmp(t1, 0), color: c.a }, { x: t1, y: rowAmp(t1, 1), color: c.b }], title: 'hauteur des raies Hₐ et Hₓ (après TF en t₂)',
+      dots: [{ x: t1, y: rowAmp(t1, 0), color: c.a }, { x: t1, y: rowAmp(t1, 1), color: c.b }], title: 'interférogramme de Hₐ et Hₓ',
     });
   }
   // ---- carte 2D ----
   {
-    const [g, w, h] = setup($('#t_m', R)), L = 30, B = 22, T = 8, Rm = 8, F = 4;
+    const [g, w, h] = setup($('#t_m', R)), L = 30, B = 22, T = 20, Rm = 8, F = 4;
     const X = f => L + (F - f) / (2 * F) * (w - L - Rm), Y = f => T + (F - f) / (2 * F) * (h - T - B);
     const img = g.createImageData(1, 1); void img;
     const nx = 90, ny = 70, a = amps();
@@ -61,15 +61,16 @@ function draw() {
     Object.assign(mapCache, { key, vals, mx });
     }
     const { vals, mx } = mapCache;
+    g.fillStyle = 'rgba(4,22,25,.45)'; g.fillRect(L, T, w - L - Rm, h - T - B);
     vals.forEach((v, n) => {
       const ix = n % nx, iy = Math.floor(n / nx), u = Math.sqrt(Math.max(0, v) / mx);
-      g.fillStyle = `rgba(90,69,214,${u.toFixed(3)})`;
+      g.fillStyle = `rgba(${Math.round(150 + 105 * u)},${Math.round(120 + 125 * u * u)},255,${Math.min(1, u * 1.15).toFixed(3)})`;
       g.fillRect(L + ix * cellW, T + iy * cellH, cellW + 0.6, cellH + 0.6);
     });
     g.strokeStyle = c.line; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(F), Y(F)); g.lineTo(X(-F), Y(-F)); g.stroke(); g.setLineDash([]);
     g.strokeStyle = c.mut; g.strokeRect(L, T, w - L - Rm, h - T - B);
-    [-4, -2, 0, 2, 4].forEach(f => { text(g, String(f).replace('-', '−'), X(f), h - 6, c.mut, '11px system-ui', 'center'); text(g, String(f).replace('-', '−'), L - 4, Y(f) + 4, c.mut, '11px system-ui', 'right'); });
-    text(g, 'F₂', w - Rm - 2, h - 6, c.ink, '600 12px system-ui', 'right'); text(g, 'F₁', 4, T + 12, c.ink, '600 12px system-ui');
+    (h < 150 ? [-2, 0, 2] : [-4, -2, 0, 2]).forEach(f => { if (Math.abs(f) < 4) text(g, String(f).replace('-', '−'), X(f), h - 6, c.mut, '11px system-ui', 'center'); text(g, String(f).replace('-', '−'), L - 4, Y(f) + 4, c.mut, '11px system-ui', 'right'); });
+    text(g, 'F₂', w - Rm - 2, h - 6, c.ink, '600 12px system-ui', 'right'); text(g, 'F₁', 4, 14, c.ink, '600 12px system-ui');
   }
   eqs(t1);
 }
@@ -77,7 +78,7 @@ function eqs(t1) {
   const a = amps();
   tex($('#t_l', R), String.raw`t_1=${nf(t1)}\ \text{s}:\quad \text{raie }${col(H.a, '\\mathrm H_a')}\text{ en }F_2 \propto ${nf(a[0][0])}\cos(2\pi\nu_a t_1)+${nf(a[1][0])}\cos(2\pi\nu_x t_1)=${col(H.a, nf(rowAmp(t1, 0)))}`);
 }
-const btn = () => { $('#t_an', R).textContent = s.play ? '⏸ Pause' : '▶ Incrémenter t₁'; };
+const btn = () => { $('#t_an', R).textContent = s.play ? '❚❚ Pause' : '▶ Incrémenter t₁'; };
 
 export default {
   id: 'rmn2d', nav: 'RMN 2D',
@@ -125,7 +126,7 @@ export default {
   draw,
   tick(dt) {
     if (!s.play) return;
-    s.acc += dt; if (s.acc < 0.12) return; s.acc = 0;
+    s.acc += dt; if (s.acc < 0.16) return; s.acc = 0;
     sk.set(s.k + 1); if (s.k >= NI - 1) { s.play = false; btn(); }
     draw();
   },

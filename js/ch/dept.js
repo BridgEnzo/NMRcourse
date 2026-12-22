@@ -1,4 +1,4 @@
-import { $, C, H, nf, nt, col, tex, setup, text, plot, slider, DEG } from '../core.js';
+import { $, C, H, nf, nt, col, tex, setup, text, titre, trace, plot, slider, DEG } from '../core.js';
 
 const s = { th: 135 };
 let R, st;
@@ -16,20 +16,16 @@ function draw() {
   plot($('#dp_c', R), series, {
     xmin: 0, xmax: 180, ymin: -1.3, ymax: 1.3, marks: [{ x: s.th }], xlabel: 'θ (°) →',
     ticks: [[45, '45°'], [90, '90°'], [135, '135°']],
-    dots: Object.keys(F).map(k => ({ x: s.th, y: F[k](t), color: K[k] })), title: 'intensité relative en fonction de l\'angle θ',
+    dots: Object.keys(F).map(k => ({ x: s.th, y: F[k](t), color: K[k] })), title: 'intensité selon l\'angle θ',
   });
-  // spectre ¹³C en bâtons
-  const [g, w, h] = setup($('#dp_s', R)), y0 = h / 2 + 4, A = (h / 2 - 22);
-  const X = d => 14 + (160 - d) / 160 * (w - 28);
-  g.strokeStyle = c.line; g.beginPath(); g.moveTo(8, y0); g.lineTo(w - 8, y0); g.stroke();
-  text(g, `spectre DEPT-${Math.round(s.th)} (¹³C, découplé)`, 8, 14, c.mut, '12px system-ui');
+  // spectre ¹³C : une raie par type de carbone
+  const [g, w, h] = setup($('#dp_s', R)), y0 = h / 2 + 4, A = (h / 2 - 36) / 1.25, X = d => 14 + (160 - d) / 160 * (w - 28);
+  titre(g, `spectre ¹³C, DEPT-${Math.round(s.th)}`, 8, 15, w - 16, c.ink);
+  g.strokeStyle = 'rgba(178,214,215,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(8, y0); g.lineTo(w - 8, y0); g.stroke();
   PEAKS.forEach(([k, d, lab]) => {
-    const v = k === 'Cq' ? 0 : F[k](t), x = X(d);
-    g.strokeStyle = K[k]; g.lineWidth = 6; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 - v / 2.3 * A * 2); g.stroke();
-    text(g, lab, x, v >= 0 ? y0 + 16 : y0 - 6, K[k], '600 12px system-ui', 'center');
-    if (k === 'Cq') text(g, '(absent)', x, y0 + 30, c.mut, '11px system-ui', 'center');
+    const v = k === 'Cq' ? 0 : F[k](t), x = X(d), l = 26, q = []; for (let i = -l; i <= l; i++) q.push([x + i, y0 - v * A / (1 + (i / 2.2) ** 2)]);
+    if (k !== 'Cq') trace(g, q, K[k], 2.4, y0); text(g, k === 'Cq' ? 'C seul : absent' : lab, x, v >= 0 ? y0 + 18 : y0 - 8, K[k], '600 13px system-ui', 'center');
   });
-  text(g, 'δ ¹³C (ppm) ←', w - 8, h - 4, c.mut, '11px system-ui', 'right');
   eqs();
 }
 function eqs() {

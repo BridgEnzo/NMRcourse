@@ -16,19 +16,19 @@ function draw() {
   const n = 300, mz = [], mxy = [];
   for (let k = 0; k <= n; k++) { const t = k / n * Tm, m = M(t); mz.push([t, m[2]]); mxy.push([t, Math.hypot(m[0], m[1])]); }
   const marks = [{ x: s.t, color: c.b1 }];
-  const opt = { xmin: 0, xmax: Tm, ymin: -1.08, ymax: 1.08, marks, xlabel: 't (s) →', title: 'composante z et module transverse' };
+  const opt = { xmin: 0, xmax: Tm, ymin: -1.08, ymax: 1.08, marks, xlabel: 't (s) →', title: 'Mz (bleu), |Mxy| (vert)', yticks: [[1, 'M₀'], [0, '0'], [-1, '−M₀']] };
   if (Math.abs(s.th - 180) < 1) opt.dots = [{ x: s.T1 * Math.LN2, y: 0, color: c.z, r: 5 }];
   plot($('#r_p', R), [{ pts: mz, color: c.z, w: 2.4 }, { pts: mxy, color: c.y, w: 2.4 }], opt);
   eqs(v);
 }
 function eqs(v) {
   const t = s.t, e1 = Math.exp(-t / s.T1), e2 = Math.exp(-t / s.T2), a = s.th * DEG;
-  tex($('#r_l', R), String.raw`\begin{aligned}${col(H.z, 'M_z(t)')}&=M_0+(M_0\cos\theta-M_0)\,e^{-t/T_1}=1+(${nf(Math.cos(a))}-1)\times${nf(e1)}=${col(H.z, nf(v[2]))}\\ ${col(H.y, '|M_{xy}(t)|')}&=M_0\sin\theta\,e^{-t/T_2}=${nf(Math.sin(a))}\times${nf(e2)}=${col(H.y, nf(Math.hypot(v[0], v[1])))}\end{aligned}`);
+  tex($('#r_l', R), String.raw`\begin{aligned}${col(H.z, 'M_z(t)')}&=1+(\cos\theta-1)\,e^{-t/T_1}=1+(${nf(Math.cos(a) - 1)})\times${nf(e1)}=${col(H.z, nf(v[2]))}\\ ${col(H.y, '|M_{xy}(t)|')}&=\sin\theta\,e^{-t/T_2}=${nf(Math.sin(a))}\times${nf(e2)}=${col(H.y, nf(Math.hypot(v[0], v[1])))}\end{aligned}`);
   tex($('#r_e2', R), String.raw`t_{\text{nul}} = T_1\ln 2 = ${nf(s.T1)}\times 0{,}693 = ${nf(s.T1 * Math.LN2)}\ \text{s}`);
   const warn = s.T2 > 2 * s.T1;
   $('#r_w', R).hidden = !warn;
 }
-const btn = () => { $('#r_an', R).textContent = s.play ? '⏸ Pause' : '▶ Lancer'; };
+const btn = () => { $('#r_an', R).textContent = s.play ? '❚❚ Pause' : '▶ Lancer'; };
 
 export default {
   id: 'relaxation', nav: 'Relaxation & Bloch',
@@ -78,7 +78,7 @@ export default {
   draw,
   tick(dt) {
     if (!s.play) return;
-    st.set(Math.min(10, s.t + dt * 0.8));
+    st.set(Math.min(10, s.t + dt * 0.5));
     if (s.t >= 10) { s.play = false; btn(); }
     draw();
   },

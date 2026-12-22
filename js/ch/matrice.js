@@ -1,4 +1,4 @@
-import { $, C, H, nf, nt, col, tex, setup, arrow, text, sphere, dragView, slider, DEG, TAU } from '../core.js';
+import { $, C, H, nf, nt, col, tex, setup, arrow, text, disque, jauge, sphere, dragView, slider, DEG, TAU } from '../core.js';
 
 const s = { th: 90, ph: 0, play: false };
 let R, sp;
@@ -7,32 +7,12 @@ const M = () => { const a = s.th * DEG, p = s.ph * DEG; return [Math.sin(a) * Ma
 
 function matrix() {
   const [g, w, h] = setup($('#d_m', R)), c = C(), [mx, my, mz] = M();
-  const pad = 16, size = Math.min(w, h) - 2 * pad, cell = size / 2, x0 = (w - size) / 2, y0 = (h - size) / 2 + 6;
-  // crochets
-  g.strokeStyle = c.ink; g.lineWidth = 2;
-  g.beginPath(); g.moveTo(x0 + 8, y0); g.lineTo(x0, y0); g.lineTo(x0, y0 + size); g.lineTo(x0 + 8, y0 + size); g.stroke();
-  g.beginPath(); g.moveTo(x0 + size - 8, y0); g.lineTo(x0 + size, y0); g.lineTo(x0 + size, y0 + size); g.lineTo(x0 + size - 8, y0 + size); g.stroke();
-  text(g, '⟨α|', x0 - 4, y0 + cell / 2 + 4, c.mut, '12px system-ui', 'right');
-  text(g, '⟨β|', x0 - 4, y0 + cell * 1.5 + 4, c.mut, '12px system-ui', 'right');
-  text(g, '|α⟩', x0 + cell / 2, y0 - 6, c.mut, '12px system-ui', 'center');
-  text(g, '|β⟩', x0 + cell * 1.5, y0 - 6, c.mut, '12px system-ui', 'center');
-  // populations : barres (écart à ½)
-  [[0, mz / 2, c.a], [1, -mz / 2, c.b]].forEach(([k, v, cc]) => {
-    const cx = x0 + cell * (k + 0.5), cy = y0 + cell * (k + 0.5), bh = cell * 0.7;
-    g.strokeStyle = c.line; g.lineWidth = 1; g.strokeRect(cx - 12, cy - bh / 2, 24, bh);
-    g.fillStyle = cc; const hh = v * bh; g.fillRect(cx - 12, cy - hh, 24, hh);
-    g.strokeStyle = c.mut; g.beginPath(); g.moveTo(cx - 16, cy); g.lineTo(cx + 16, cy); g.stroke();
-    text(g, (v >= 0 ? '+' : '') + nt(v), cx, cy + bh / 2 + 14, c.ink, '12px system-ui', 'center');
-  });
-  // cohérences : phaseurs complexes
-  const co = [[0, 1, mx / 2, -my / 2, 'p = +1'], [1, 0, mx / 2, my / 2, 'p = −1 (détectée)']];
-  co.forEach(([i, j, re, im, lab]) => {
-    const cx = x0 + cell * (j + 0.5), cy = y0 + cell * (i + 0.5), rr = cell * 0.34;
-    g.strokeStyle = c.line; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, rr, 0, TAU); g.stroke();
-    g.beginPath(); g.moveTo(cx - rr, cy); g.lineTo(cx + rr, cy); g.moveTo(cx, cy - rr); g.lineTo(cx, cy + rr); g.stroke();
-    arrow(g, cx, cy, cx + re * 2 * rr, cy - im * 2 * rr, c.m, 2.6);
-    text(g, lab, cx, cy + rr + 14, c.mut, '11px system-ui', 'center');
-  });
+  const hx = 32, top = 22, W = Math.min(w - hx - 10, h * 1.35), Hh = h - top - 6, x0 = (w - W - hx) / 2 + hx, y0 = top, cx = [x0 + W * 0.25, x0 + W * 0.75], cy = [y0 + Hh * 0.25, y0 + Hh * 0.75], rr = Math.min(W * 0.2, Hh * 0.25 - 14);
+  g.strokeStyle = c.ink; g.lineWidth = 2; // crochets
+  for (const [x, d] of [[x0, 7], [x0 + W, -7]]) { g.beginPath(); g.moveTo(x + d, y0); g.lineTo(x, y0); g.lineTo(x, y0 + Hh); g.lineTo(x + d, y0 + Hh); g.stroke(); }
+  ['α', 'β'].forEach((l, k) => { text(g, `⟨${l}|`, x0 - 5, cy[k] + 4, c.mut, '13px system-ui', 'right'); text(g, `|${l}⟩`, cx[k], y0 - 7, c.mut, '13px system-ui', 'center'); });
+  [[0, mz, c.a], [1, -mz, c.b]].forEach(([k, v, cc]) => { jauge(g, cx[k], cy[k] - 8, rr, v, cc, Math.max(14, rr * 0.5)); text(g, (v >= 0 ? '+' : '') + nt(v / 2), cx[k], cy[k] + rr + 10, c.ink, '12px system-ui', 'center'); }); // populations (écart à ½)
+  [[0, 1, mx, -my, 'p = +1'], [1, 0, mx, my, w < 230 ? 'p = −1' : 'p = −1 (détectée)']].forEach(([i, j, re, im, l]) => { disque(g, cx[j], cy[i] - 8, rr, null, 0); arrow(g, cx[j], cy[i] - 8, cx[j] + re * rr, cy[i] - 8 - im * rr, c.m, 3); text(g, l, cx[j], cy[i] + rr + 10, i ? c.m : c.mut, '12px system-ui', 'center'); }); // cohérences
 }
 function eqs() {
   const [mx, my, mz] = M();
@@ -44,7 +24,7 @@ function draw() {
   sphere($('#d_s', R), [{ v: M(), color: C().m }], { shadow: true });
   matrix(); eqs();
 }
-const btn = () => { $('#d_an', R).textContent = s.play ? '⏸ Pause' : '▶ Précession'; };
+const btn = () => { $('#d_an', R).textContent = s.play ? '❚❚ Pause' : '▶ Précession'; };
 
 export default {
   id: 'matrice', nav: 'Matrice densité',
@@ -87,5 +67,5 @@ export default {
     dragView($('#d_s', R), draw);
   },
   draw,
-  tick(dt) { if (!s.play) return; sp.set((s.ph + dt * 60) % 360); draw(); },
+  tick(dt) { if (!s.play) return; sp.set((s.ph + dt * 40) % 360); draw(); },
 };

@@ -1,11 +1,11 @@
-import { $, C, H, nf, nt, col, tex, setup, text, dash, slider, TAU } from '../core.js';
+import { $, C, H, nf, nt, col, tex, setup, text, titre, trace, dash, slider, TAU } from '../core.js';
 
 // Spectre ¹H fictif : groupes typiques (δ en ppm), un doublet J = 7 Hz et un système AB
 const GROUPS = [
   { d: 0, n: 'TMS', I: 0.6, J: 0 },
   { d: 1.25, n: 'CH₃', I: 1, J: 7 },
   { d: 3.35, n: 'OCH₃', I: 1, J: 0 },
-  { d: 7.26, n: 'aromatique', I: 0.7, J: 0 },
+  { d: 7.26, n: 'arom.', I: 0.7, J: 0 },
   { d: 9.8, n: 'CHO', I: 0.4, J: 0 },
 ];
 const s = { B0: 400, ab: 0.12, Jab: 9 }; // MHz ; écart AB en ppm ; J AB en Hz
@@ -19,12 +19,11 @@ function abLines(nu0) { // raies du système AB (Hz par rapport au centre), inte
 function lor(x, x0, w) { return 1 / (1 + ((x - x0) / w) ** 2); }
 
 function spectrumPPM() {
-  const [g, w, h] = setup($('#c_s', R)), c = C(), L = 8, Rr = 8, T = 18, B = 22;
+  const [g, w, h] = setup($('#c_s', R)), c = C(), L = 8, Rr = 8, T = 44, B = 22;
   const X = d => L + (11 - d) / 11.5 * (w - L - Rr), Y = v => h - B - v * (h - T - B);
   g.strokeStyle = c.line; g.beginPath(); g.moveTo(L, h - B); g.lineTo(w - Rr, h - B); g.stroke();
   for (let d = 0; d <= 10; d += 2) text(g, d, X(d), h - 6, c.mut, '11px system-ui', 'center');
-  text(g, 'δ (ppm)', w - Rr, h - 6, c.mut, '11px system-ui', 'right');
-  text(g, `spectre ¹H à ${Math.round(s.B0)} MHz, axe en ppm`, L, 12, c.mut, '12px system-ui');
+  titre(g, `spectre ¹H à ${Math.round(s.B0)} MHz (axe : δ en ppm)`, L, 14, w - 14, c.ink);
   const lw = Math.max(0.9 / s.B0 * 3, 0.01) / 3; // largeur affichée (ppm)
   const pts = [];
   for (let k = 0; k <= 2400; k++) {
@@ -37,16 +36,15 @@ function spectrumPPM() {
     pts.push([d, v]);
   }
   const mx = Math.max(...pts.map(p => p[1]));
-  g.strokeStyle = c.acc; g.lineWidth = 1.6; g.beginPath();
-  pts.forEach((p, k) => k ? g.lineTo(X(p[0]), Y(p[1] / mx * 0.9)) : g.moveTo(X(p[0]), Y(p[1] / mx * 0.9))); g.stroke();
-  GROUPS.forEach((G, k) => text(g, G.n, X(G.d), T + 10 + (k % 2) * 11, c.mut, '10px system-ui', 'center'));
-  text(g, 'AB', X(AB_C), T + 10, c.b1, '600 10px system-ui', 'center');
+  trace(g, pts.map(p => [X(p[0]), Y(p[1] / mx)]), c.acc, 1.5, h - B);
+  GROUPS.forEach((G, k) => text(g, G.n, X(G.d), T - 6 - (k === 3 ? 0 : 0), c.mut, '10px system-ui', 'center'));
+  text(g, 'AB', X(AB_C) - 2, T - 6, c.b1, '600 10px system-ui', 'center');
 }
 function zoom(cv, center, halfHz, title, draw) {
   const [g, w, h] = setup(cv), c = C(), L = 8, Rr = 8, T = 18, B = 22;
   const X = hz => L + (halfHz - hz) / (2 * halfHz) * (w - L - Rr), Y = v => h - B - v * (h - T - B);
   g.strokeStyle = c.line; g.beginPath(); g.moveTo(L, h - B); g.lineTo(w - Rr, h - B); g.stroke();
-  text(g, title, L, 12, c.mut, '12px system-ui');
+  titre(g, title, L, 14, w * 0.62, c.ink);
   draw(g, X, Y, c, w, h, B);
 }
 function draw() {
@@ -54,10 +52,10 @@ function draw() {
   // zoom sur le doublet CH3, axe en Hz
   zoom($('#c_d', R), 1.25, 30, 'doublet CH₃ (Hz)', (g, X, Y, c, w, h, B) => {
     const pts = []; for (let k = 0; k <= 400; k++) { const f = -30 + k * 0.15; pts.push([f, 0.5 * lor(f, 3.5, 0.9) + 0.5 * lor(f, -3.5, 0.9)]); }
-    g.strokeStyle = c.acc; g.lineWidth = 1.8; g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(X(p[0]), Y(p[1] * 1.7)) : g.moveTo(X(p[0]), Y(p[1] * 1.7))); g.stroke();
-    [-20, -10, 0, 10, 20].forEach(f => text(g, f, X(f), h - 6, c.mut, '11px system-ui', 'center'));
-    text(g, 'J = 7 Hz', w - 10, 12, c.b1, '600 12px system-ui', 'right');
-    text(g, `= ${nt(7 / s.B0, 4)} ppm`, w - 10, 26, c.mut, '11px system-ui', 'right');
+    trace(g, pts.map(p => [X(p[0]), Y(p[1] * 1.7)]), c.acc, 1.8, h - B);
+    [-20, 0, 20].forEach(f => text(g, f, X(f), h - 6, c.mut, '11px system-ui', 'center'));
+    text(g, 'J = 7 Hz', w - 4, 14, c.b1, '600 12px system-ui', 'right');
+    text(g, `= ${nt(7 / s.B0, 4)} ppm`, w - 4, 31, c.mut, '11px system-ui', 'right');
   });
   // zoom AB
   const span = Math.max(40, s.ab * s.B0 + 3 * s.Jab);
@@ -65,7 +63,7 @@ function draw() {
     const L = abLines(s.B0), pts = [];
     for (let k = 0; k <= 600; k++) { const f = -span + k / 300 * span; let v = 0; for (const [p, a] of L) v += a / 2 * lor(f, p, span / 80); pts.push([f, v]); }
     const mx = Math.max(...pts.map(p => p[1]));
-    g.strokeStyle = c.acc; g.lineWidth = 1.8; g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(X(p[0]), Y(p[1] / mx * 0.85)) : g.moveTo(X(p[0]), Y(p[1] / mx * 0.85))); g.stroke();
+    trace(g, pts.map(p => [X(p[0]), Y(p[1] / mx * 0.85)]), c.acc, 1.8, h - B);
     const dv = s.ab * s.B0;
     dash(g, X(dv / 2), 20, X(dv / 2), h - B, c.mut, 1); dash(g, X(-dv / 2), 20, X(-dv / 2), h - B, c.mut, 1);
     text(g, 'νA', X(dv / 2), h - 6, c.mut, '11px system-ui', 'center'); text(g, 'νB', X(-dv / 2), h - 6, c.mut, '11px system-ui', 'center');

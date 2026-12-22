@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { join, relative } from 'node:path';
 
 const ROOT = new URL('..', import.meta.url).pathname;
-const SKIP = new Set(['.git', '.github', 'node_modules', 'tests', 'tools', 'sw.js', 'README.md', 'package.json', 'package-lock.json', 'LICENSE', '.gitignore']);
+const SKIP = new Set(['.git', '.github', 'node_modules', 'tests', 'tools', 'docs', 'sw.js', 'README.md', 'package.json', 'package-lock.json', 'LICENSE', '.gitignore']);
 const KEEP = /\.(html|js|css|webmanifest|png|svg|woff2)$/;
 
 export function listFiles(dir = ROOT) {

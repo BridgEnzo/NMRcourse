@@ -1,4 +1,4 @@
-import { $, C, H, nf, nt, col, tex, setup, arrow, dash, text, topCircle, plot, slider, lorentz, TAU } from '../core.js';
+import { $, C, H, nf, nt, col, tex, setup, arrow, dash, text, disque, topCircle, plot, slider, lorentz, TAU } from '../core.js';
 
 const s = { J: 1, t: 0, start: 'x', play: false, T2: 2 };
 let R, st;
@@ -9,22 +9,15 @@ function draw() {
   const c = C(), a = ang(), ca = Math.cos(a), sa = Math.sin(a);
   // ---- plan abstrait (Ix, 2IySz) ----
   {
-    const [g, w, h] = setup($('#o_p', R)), cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.36;
-    const lx = s.start === 'x' ? ['Iₓ', '2IᵧS_z'] : ['Iᵧ', '−2IₓS_z'];
-    g.strokeStyle = c.line; g.lineWidth = 1.2; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke();
-    g.strokeStyle = c.ink; g.lineWidth = 1.3; g.beginPath(); g.moveTo(cx - r - 8, cy); g.lineTo(cx + r + 8, cy); g.moveTo(cx, cy + r + 8); g.lineTo(cx, cy - r - 8); g.stroke();
-    text(g, lx[0], cx + r + 4, cy - 6, c.acc, '600 14px system-ui');
-    text(g, lx[1], cx + 6, cy - r - 4, c.acc, '600 14px system-ui');
-    const tx = cx + r * ca, ty = cy - r * sa;
+    const [g, w, h] = setup($('#o_p', R)), cx = w / 2 - 6, cy = h / 2 + 6, r = Math.min(w / 2 - 34, h / 2 - 24), tx = cx + r * ca, ty = cy - r * sa;
+    const lx = s.start === 'x' ? ['Iₓ', '2IᵧSz'] : ['Iᵧ', '−2IₓSz'];
+    disque(g, cx, cy, r, [[c.z, lx[0]], [c.b1]]); text(g, lx[1], cx + 7, cy - r - 4, c.b1, '600 14px system-ui');
     dash(g, tx, ty, tx, cy, c.mut); dash(g, tx, ty, cx, ty, c.mut);
-    g.lineWidth = 6; g.globalAlpha = 0.8;
-    g.strokeStyle = c.z; g.beginPath(); g.moveTo(cx, cy); g.lineTo(tx, cy); g.stroke();
-    g.strokeStyle = c.b1; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx, ty); g.stroke(); g.globalAlpha = 1;
-    g.strokeStyle = c.b1; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r * 0.25, 0, -(a % TAU), true); g.stroke();
-    text(g, 'πJt', cx + r * 0.3, cy - r * 0.12, c.b1, '600 12px system-ui');
-    arrow(g, cx, cy, tx, ty, c.acc, 4);
-    text(g, 'cos', (cx + tx) / 2, cy + 16, c.z, '600 12px system-ui', 'center');
-    text(g, 'sin', cx - 6, (cy + ty) / 2 + 4, c.b1, '600 12px system-ui', 'right');
+    g.lineCap = 'butt'; g.lineWidth = 5; g.globalAlpha = 0.85; g.strokeStyle = c.z; g.beginPath(); g.moveTo(cx, cy); g.lineTo(tx, cy); g.stroke(); g.strokeStyle = c.b1; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx, ty); g.stroke(); g.globalAlpha = 1; g.lineCap = 'round';
+    g.strokeStyle = c.ink; g.lineWidth = 1.6; g.beginPath(); g.arc(cx, cy, r * 0.28, 0, -(a % TAU), true); g.stroke();
+    arrow(g, cx, cy, tx, ty, c.m, 4);
+    if (Math.abs(ca) > 0.35) text(g, 'cos', (cx + tx) / 2, cy + (sa >= 0 ? 17 : -8), c.z, '600 13px system-ui', 'center');
+    if (Math.abs(sa) > 0.35) text(g, 'sin', cx + (ca >= 0 ? -7 : 7), (cy + ty) / 2 + 4, c.b1, '600 13px system-ui', ca >= 0 ? 'right' : 'left');
   }
   // ---- composantes vectorielles ----
   const base = s.start === 'x' ? 0 : Math.PI / 2;
@@ -41,7 +34,7 @@ function draw() {
     const pa = base + a, pb = base - a; // phase (convention : x = absorption)
     sp.push([f, 0.5 * (Math.cos(pa) * ar - Math.sin(pa) * ai) + 0.5 * (Math.cos(pb) * br - Math.sin(pb) * bi)]);
   }
-  plot($('#o_s', R), [{ pts: sp, color: c.acc, w: 2.2 }], { xmin: -3, xmax: 3, rev: true, ymin: -s.T2 * 0.6, ymax: s.T2 * 0.6, title: 'spectre si l\'on acquiert maintenant (phase de Iₓ = absorption)' });
+  plot($('#o_s', R), [{ pts: sp, color: c.acc, w: 2.2 }], { xmin: -3, xmax: 3, rev: true, ymin: -s.T2 * 0.6, ymax: s.T2 * 0.6, title: 'spectre si l\'on acquiert maintenant' });
   eqs();
 }
 function eqs() {
@@ -51,7 +44,7 @@ function eqs() {
     : String.raw`\hat I_y\;\xrightarrow{\ 2\pi J t\,\hat I_z\hat S_z\ }\;\hat I_y\cos(\pi Jt)-2\hat I_x\hat S_z\sin(\pi Jt)=${col(H.z, nf(ca))}\,\hat I_y-${col(H.o, nf(sa))}\,2\hat I_x\hat S_z`;
   tex($('#o_l', R), String.raw`\pi J t=${nf(d, 0)}^\circ:\quad ` + L);
 }
-const btn = () => { $('#o_an', R).textContent = s.play ? '⏸ Pause' : '▶ Lancer'; };
+const btn = () => { $('#o_an', R).textContent = s.play ? '❚❚ Pause' : '▶ Lancer'; };
 
 export default {
   id: 'operateurs', nav: 'Opérateurs produits',
@@ -98,7 +91,7 @@ export default {
   draw,
   tick(dt) {
     if (!s.play) return;
-    st.set(Math.min(TM, s.t + dt * 0.3));
+    st.set(Math.min(TM, s.t + dt * 0.16));
     if (s.t >= TM) { s.play = false; btn(); }
     draw();
   },

@@ -24,7 +24,7 @@ function draw() {
   plot($('#j_f', R), [
     { pts: env, color: c.mut, w: 1.2, dash: true }, { pts: env.map(p => [p[0], -p[1]]), color: c.mut, w: 1.2, dash: true },
     { pts: mx.filter(p => p[0] <= s.t), color: c.x, w: 2.2 },
-  ], { xmin: 0, xmax: TM, ymin: -1.05, ymax: 1.05, marks, xlabel: 't (s) →', title: 'Mₓ(t) et enveloppe cos(πJt)·e^(−t/T₂)' });
+  ], { xmin: 0, xmax: TM, ymin: -1.05, ymax: 1.05, marks, xlabel: 't (s) →', title: 'FID : battements' });
   const sp = [];
   for (let k = 0; k <= 500; k++) { const f = -4 + k / 62.5; sp.push([f, 0.5 * lorentz(f, s.nu + s.J / 2, s.T2)[0] + 0.5 * lorentz(f, s.nu - s.J / 2, s.T2)[0]]); }
   plot($('#j_s', R), [{ pts: sp, color: c.acc, w: 2.2 }], {
@@ -38,7 +38,7 @@ function eqs() {
   tex($('#j_l', R), String.raw`\begin{aligned}${col(H.x, 'M_x(t)')}&=\cos(2\pi\nu t)\,${col(H.o, '\\cos(\\pi J t)')}\,e^{-t/T_2}\\&=${nf(Math.cos(ph * Math.PI / 180))}\times${col(H.o, nf(cj))}\times${nf(e)}=${col(H.x, nf(Math.cos(ph * Math.PI / 180) * cj * e))}\end{aligned}`);
   tex($('#j_e3', R), String.raw`\text{angle entre }${col(H.a, '\\alpha')}\text{ et }${col(H.b, '\\beta')} = 2\pi J t = 360^\circ\times${nf(s.J)}\times${nf(t)} = ${col(H.o, nf(360 * s.J * t, 0) + '^\\circ')}`);
 }
-const btn = () => { $('#j_an', R).textContent = s.play ? '⏸ Pause' : '▶ Lancer'; };
+const btn = () => { $('#j_an', R).textContent = s.play ? '❚❚ Pause' : '▶ Lancer'; };
 
 export default {
   id: 'couplage', nav: 'Couplage J',
@@ -83,7 +83,7 @@ export default {
   draw,
   tick(dt) {
     if (!s.play) return;
-    st.set(Math.min(TM, s.t + dt * 0.4));
+    st.set(Math.min(TM, s.t + dt * 0.22));
     if (s.t >= TM) { s.play = false; btn(); }
     draw();
   },
