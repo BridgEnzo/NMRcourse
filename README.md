@@ -1,10 +1,26 @@
-# RMN Visuelle — cours interactif de RMN
+# RMN Visuelle
 
-**Application en ligne : https://bridgenzo.github.io/NMRcourse/**
+**Comprendre la résonance magnétique nucléaire par l'image, du premier aimant à la conception de séquences.**
 
-Une application web pour **comprendre la RMN par l'image**, pensée pour des étudiants de master : chaque équation est reliée au dessin qu'elle décrit. On bouge un curseur, les nombres changent dans la formule et le dessin bouge en même temps. Les couleurs sont les mêmes partout : x en rouge, y en vert, z en bleu.
+[**Ouvrir l'application**](https://bridgenzo.github.io/NMRcourse/) · gratuite, sans inscription, utilisable hors connexion · [licence GNU AGPL v3](LICENSE)
 
-## Les 18 chapitres
+![Page d'accueil : un spectromètre en 3D et le plan du cours](docs/accueil.png)
+
+On bouge un curseur, les nombres changent dans l'équation et le dessin bouge en même temps. La figure, l'équation et les réglages restent à l'écran pendant qu'on lit. Les couleurs gardent le même sens partout : x en rouge, y en vert, z en bleu, l'aimantation en violet.
+
+| Vue éclatée de la sonde | Cyclage de phase | Couplage J sur téléphone |
+|---|---|---|
+| ![Pièces de la sonde](docs/sonde.png) | ![Horloges de phase et spectre accumulé](docs/cyclage.png) | ![Chapitre Couplage J](docs/telephone.png) |
+
+## Pour qui ?
+
+| Partie | Niveau | Contenu |
+|---|---|---|
+| **Découvrir** (D1 à D11) | aucun prérequis | onze expériences avec une mission chacune : aimant, résonance, signal, écho, Fourier, molécule, voisins, spectromètre, gradient, IRM, enquête |
+| **L'appareil** (A1, A2) | licence | un spectromètre à démonter (52 fiches de pièces) et un atelier de réglage des shims |
+| **Le cours** (1 à 20) | licence 3, master | de l'atome aux séquences à deux spins, avec toutes les équations |
+
+## Les 20 chapitres du cours
 
 | # | Chapitre | Ce qu'on voit et manipule |
 |---|---|---|
@@ -19,61 +35,26 @@ Une application web pour **comprendre la RMN par l'image**, pensée pour des ét
 | 9 | Couplage J | composantes α/β, battements cos(πJt), doublet, en phase → antiphase |
 | 10 | Matrice densité | populations et cohérences, phaseurs complexes, Tr(σI), ordre de cohérence |
 | 11 | Opérateurs produits | le couplage comme rotation dans le plan (Iₓ, 2IᵧS_z), lien vecteurs/spectre |
-| 12 | Cohérences & gradients | diagrammes de chemins, cyclage de phase (somme de phaseurs), hélice des gradients, Σpγ G = 0 |
-| 13 | INEPT | la séquence étape par étape sur ¹H et ¹³C, gain (γH/γC)·sin(2πJτ) |
-| 14 | DEPT | intensité n·sin θ·cos^(n−1) θ des CH, CH₂, CH₃ ; DEPT-45/90/135 |
-| 15 | RMN 2D | FID incrémentés, interférogramme, carte avec pics diagonaux et croisés |
-| 16 | Concevoir : un spin | diagramme de séquence cliquable, blocs impulsions/délais/acquisition, isochromats, équation du bloc en cours, diagnostic |
-| 17 | Concevoir : deux spins | système ¹H–¹³C (CH) ou ¹H–¹H (AX : COSY, COSY-45, DQF-COSY), diagramme cliquable, matrice densité 4×4 exacte, impulsions par canal, gradients, découplage, bloc t₁ et carte 2D (HSQC), cyclage de phase avec phase du récepteur (INEPT, COSY, DQF-COSY), opérateurs produits à chaque bloc, défis |
-| 18 | Bibliographie | manuels commentés (Levitt, Keeler, Claridge, Ernst–Bodenhausen–Wokaun, Canet en français), cours gratuits, articles fondateurs avec DOI |
+| 12 | Chemins de cohérence | diagrammes de chemins suivis pas à pas : écho, COSY, COSY-DQF, NOESY ; saut Δp à chaque impulsion |
+| 13 | Cyclage de phase | une horloge par scan, table des phases modifiable, artefacts et spectre accumulé : CYCLOPS, EXORCYCLE, pics axiaux, filtre double quanta, INEPT |
+| 14 | Gradients de champ | hélice d'aimantation en 3D, écho de gradient, choix d'un chemin (HSQC 4 : 1), diffusion (DOSY) |
+| 15 | INEPT | la séquence étape par étape sur ¹H et ¹³C, gain (γH/γC)·sin(2πJτ) |
+| 16 | DEPT | intensité n·sin θ·cos^(n−1) θ des CH, CH₂, CH₃ ; DEPT-45/90/135 |
+| 17 | RMN 2D | FID incrémentés, interférogramme, carte avec pics diagonaux et croisés |
+| 18 | Concevoir : un spin | diagramme de séquence cliquable, blocs impulsions/délais/acquisition, isochromats, équation du bloc en cours, diagnostic |
+| 19 | Concevoir : deux spins | système ¹H–¹³C (CH) ou ¹H–¹H (AX : COSY, COSY-45, DQF-COSY), diagramme cliquable, matrice densité 4×4 exacte, impulsions par canal, gradients, découplage, bloc t₁ et carte 2D (HSQC), cyclage de phase avec phase du récepteur (INEPT, COSY, DQF-COSY), opérateurs produits à chaque bloc, défis |
+| 20 | Bibliographie | manuels commentés (Levitt, Keeler, Claridge, Ernst–Bodenhausen–Wokaun, Canet en français), cours gratuits, articles fondateurs avec DOI |
 
-Chaque chapitre se termine par ses références (vérifiées : auteurs, revue, volume, pages, DOI), définies dans `js/refs.js`.
 
-## Utilisation
+Chaque chapitre se termine par ses références, définies dans `js/refs.js`.
 
-Aucune installation ni compilation. Les modules JavaScript exigent un petit serveur local :
+## Dans chaque page
 
-```bash
-python3 -m http.server 8000
-# puis ouvrir http://localhost:8000
-```
-
-Ouvrir directement `index.html` depuis le disque ne fonctionne pas (les navigateurs bloquent les modules en `file://`).
-
-## Publier sur GitHub Pages
-
-1. Pousser ce dossier sur un dépôt GitHub.
-2. *Settings → Pages → Deploy from a branch*, branche `main`, dossier `/ (root)`.
-3. L'application est servie à `https://bridgenzo.github.io/NMRcourse/`. Chaque chapitre a son adresse : `…/#fourier`, `…/#inept`, etc.
-
-## Structure
-
-```
-index.html            page unique
-css/app.css           styles (thème clair et sombre)
-js/app.js             navigation entre chapitres, boucle d'animation
-js/core.js            outils communs : couleurs, KaTeX, sphère de Bloch, graphiques, curseurs
-js/diagram.js         diagramme de séquence (notation des articles), partagé par INEPT et les concepteurs
-js/seqedit.js         concepteurs : lien partageable, sauvegarde locale, annuler/rétablir, déplacement des blocs
-js/pwa.js             application installable : bouton Installer, aide iPhone, avis de mise à jour
-sw.js                 service worker : fonctionnement hors connexion (liste générée par tools/precache.mjs)
-manifest.webmanifest  nom, icônes et couleurs de l'application installée
-icons/                icône de l'application (SVG et PNG)
-js/engine2.js         moteur à deux spins (matrice densité 4×4, isochromats, gradients, FID)
-js/ch/*.js            un fichier par chapitre : texte (HTML), dessins, équations vivantes
-tests/                tests physiques du moteur (npm test)
-vendor/katex/         KaTeX (MIT) embarqué : fonctionne hors ligne
-```
-
-Ajouter un chapitre : créer `js/ch/xxx.js` sur le modèle des autres (objet avec `id`, `nav`, `html`, `init`, `draw`, `tick`) et l'ajouter à la liste `CH` de `js/app.js`. Dans les textes, `{{ch:id}}` est remplacé par le numéro du chapitre correspondant.
-
-## Options
-
-Dans le menu des chapitres, section **Options** : thème **Auto** (celui du système), **Clair** ou **Sombre**, et taille du texte **Normal** ou **Grand**. Le bouton ☀/☾ de la barre du haut bascule directement entre clair et sombre. Les choix sont gardés dans le navigateur.
-
-## Page d'accueil et progression
-
-L'application s'ouvre sur une page d'accueil : **Reprendre là où tu t'es arrêté** ramène au dernier chapitre ouvert, à l'endroit exact du texte ; dessous, le plan du cours avec une phrase par chapitre et l'état de lecture (● commencé, ✓ lu). La progression est gardée dans le navigateur de l'appareil et peut être effacée depuis l'accueil. On y revient par le titre « RMN Visuelle » ou par « ⌂ Accueil » dans le menu des chapitres.
+- **Réglages** : à côté du texte sur ordinateur, dans une barre en bas de l'écran sur téléphone.
+- **Agrandir (⤢)** : figure et réglages en plein écran.
+- **Vitesse** : × 1, × ½ ou × ¼ pour toutes les animations.
+- **Options** (menu des chapitres) : couleurs Pétrole ou Violet, thème automatique, clair ou sombre, texte normal ou grand.
+- **Reprise** : l'accueil ramène au dernier chapitre, à l'endroit exact du texte. La progression reste dans le navigateur ; rien n'est envoyé.
 
 ## Installer l'application (téléphone ou ordinateur)
 
@@ -83,9 +64,7 @@ RMN Visuelle s'installe comme une application, avec son icône, en plein écran,
 - **iPhone, iPad** : dans Safari, bouton Partager → **Sur l'écran d'accueil** ;
 - **Safari sur Mac** : Fichier → **Ajouter au Dock**.
 
-Le menu des chapitres contient aussi « Installer l'application », avec ces instructions. Quand le site change, l'application propose « Nouvelle version disponible – Recharger ».
-
-Pour les développeurs : `npm test` vérifie le moteur et l'application installable ; `npm run test:navigateur` ouvre les 19 vues dans Chromium et vérifie l'affichage, l'accessibilité (axe-core, thèmes clair et sombre) et les parcours principaux (première fois : `npm ci && npx playwright install chromium`). GitHub lance les deux à chaque envoi. Après avoir ajouté ou modifié un fichier, lancer `npm run precache` pour mettre à jour la liste des fichiers gardés hors connexion (`sw.js`). Un test le vérifie.
+Quand le site change, l'application propose « Nouvelle version disponible – Recharger ».
 
 ## Partager une séquence
 
@@ -112,18 +91,65 @@ Les blocs se déplacent au glisser-déposer ou au clavier (Maj + ← / →) ; En
 
 ## Modèle physique et limites
 
-- **Impulsions** idéales et instantanées (pas d'erreur de B₁ ni d'effet d'offset pendant l'impulsion).
-- **Deux spins au maximum** : ¹H–¹³C (CH) ou ¹H–¹H (AX) en couplage faible (Δν ≫ J) ; pas de CH₂, CH₃ ni de couplage fort dans les concepteurs (le couplage fort AB est traité à part, au chapitre sur le déplacement chimique).
-- **Relaxation** de Bloch (T₁, T₂) ; pour deux spins, l'antiphase relaxe avec R₂ + R₁ du partenaire.
-- **Cartes 2D** : méthode States, 64 incréments, apodisation cos², affichage en module ; le cyclage de phase s'applique aussi à la 2D.
-- **Concepteur à un spin** : fréquences « réduites » (quelques Hz, délais de l'ordre de la seconde) pour que les rotations restent visibles ; la physique est la même à l'échelle réelle. Il utilise encore son propre simulateur, qui surestime d'environ 10 % le signal restant après une décroissance par inhomogénéité.
+- **Impulsions** idéales et instantanées dans le cours : pas d'erreur de B₁ ni d'effet d'offset.
+- **Concepteurs** : un spin, ou deux spins ¹H–¹³C (CH) ou ¹H–¹H (AX) en couplage faible, par matrice densité 4 × 4. Pas de CH₂ ni de CH₃.
+- **Spectres de molécules** (étape D8) : diagonalisation exacte de tous les spins couplés, couplage fort compris. Déplacements et couplages sont des valeurs usuelles arrondies.
+- **Relaxation** de Bloch (T₁, T₂) ; l'antiphase relaxe avec R₂ + R₁ du partenaire.
+- **Cartes 2D** : méthode States, 64 incréments, apodisation cos², affichage en module.
+- **Shims** : le champ de chaque bobine est vérifié par la loi de Biot et Savart (`npm test`).
+- **Concepteur à un spin** : fréquences réduites à quelques hertz pour que les rotations restent visibles. Son simulateur surestime d'environ 10 % le signal après une décroissance par inhomogénéité.
+- **Appareil** : formes schématiques, chiffres en ordres de grandeur. L'image d'IRM est une tête dessinée, pas une image médicale.
+
+## Développer
+
+Aucune compilation : HTML, CSS et modules JavaScript servis tels quels.
+
+```bash
+python3 -m http.server 8000     # puis ouvrir http://localhost:8000
+npm test                        # physique et application installable
+npm ci && npx playwright install chromium
+npm run test:navigateur         # 34 vues : affichage, lisibilité, vitesse, accessibilité
+npm run precache                # après toute modification d'un fichier servi
+```
+
+`FILTRE=menu npm run test:navigateur` ne lance que les tests dont le nom correspond. GitHub lance tous les tests à chaque envoi.
+
+```
+index.html            page unique
+css/                  app.css (composants) et aimant.css (habillage, palettes)
+js/app.js             navigation, accueil, boucle d'animation
+js/mep.js             mise en page commune : figure fixe, réglages, agrandissement, vitesse
+js/core.js            équations (KaTeX) et kit de dessin : sphère, disque, courbes, flèches
+js/ch/                un fichier par chapitre ; decouvrir.js, machine.js et shims.js pour les parties D et A
+js/decouvrir/         scènes 3D, molécules, simulation exacte, IRM
+js/appareil/          pièces du spectromètre, physique des shims
+js/engine2.js         moteur à deux spins : matrice densité, gradients, 2D
+js/diagram.js, seqedit.js   diagrammes de séquence et concepteurs
+js/pwa.js, sw.js      installation et fonctionnement hors connexion
+tests/, tools/        tests et liste des fichiers hors connexion
+vendor/               KaTeX, three.js et Barlow, embarqués
+```
+
+**Ajouter un chapitre** : créer `js/ch/xxx.js` (objet avec `id`, `nav`, `html`, `init`, `draw`, et au besoin `tick`, `enter`, `leave`), puis l'ajouter à `COURS` et à `GROUPS` dans `js/app.js`. Dans les textes, `{{ch:id}}` devient le numéro du chapitre.
+
+**Publier** : *Settings → Pages → Deploy from a branch*, branche `main`, dossier `/ (root)`. Chaque chapitre a son adresse : `…/#fourier`, `…/#cyclage`.
 
 ## Accessibilité
 
-- Couleurs choisies pour rester distinctes en cas de daltonisme (inspirées de la palette d'Okabe et Ito) et contrastées (≥ 4,5) en thème clair comme en thème sombre, formules comprises.
-- Chaque dessin a une description lue par les lecteurs d'écran ; les formules sont aussi rendues en MathML.
-- Sur téléphone, les formules trop larges sont réduites puis repliées sur plusieurs lignes.
+Couleurs distinctes en cas de daltonisme et contrastées en clair comme en sombre, dessins décrits pour les lecteurs d'écran, formules en MathML, navigation au clavier. La suite de tests refuse toute violation relevée par axe-core.
 
 ## Licence
 
-MIT — voir `LICENSE`. KaTeX : licence MIT (`vendor/katex/LICENSE`).
+Copyright © 2026 BridgEnzo.
+
+Ce programme est un logiciel libre, distribué sous la **licence publique générale GNU Affero, version 3** (AGPL-3.0-only), sans aucune garantie. Texte complet : [`LICENSE`](LICENSE).
+
+En résumé, sans valeur juridique : tu peux l'utiliser, l'étudier, le modifier et le redistribuer, y compris en cours. Si tu distribues une version modifiée, **ou si tu la mets en ligne**, tu dois en donner le code source sous la même licence.
+
+Les versions publiées avant la 2.0.0 l'ont été sous licence MIT et le restent.
+
+Composants tiers, sous leur propre licence : [KaTeX](vendor/katex/LICENSE) (MIT), [three.js](vendor/three/LICENSE.txt) (MIT), police [Barlow](vendor/barlow/LICENSE.txt) (SIL OFL 1.1).
+
+## Citer
+
+> BridgEnzo, *RMN Visuelle*, 2026. https://github.com/BridgEnzo/NMRcourse
