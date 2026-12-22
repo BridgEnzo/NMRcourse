@@ -494,7 +494,7 @@ function pick(i) {
   let k = res.frames.findIndex(f => f.ev === i); if (k < 0) k = res.frames.length - 1;
   s.fi = Math.max(0, k - 1); s.play = true; btn(); draw();
 }
-const btn = () => { $('#u_an', R).textContent = s.play ? '⏸ Pause' : '▶ Jouer la séquence'; };
+const btn = () => { $('#u_an', R).textContent = s.play ? '❚❚ Pause' : '▶ Jouer la séquence'; };
 
 export default {
   id: 'sequence2', nav: 'Concevoir : deux spins',
@@ -615,7 +615,7 @@ export default {
   draw() { if (this._first) { this._first = false; upd(true); } else { draw(); draw2D(); persist(); } },
   tick(dt) {
     if (!s.play || !res) return;
-    s.fi = Math.min(res.frames.length - 1, s.fi + Math.max(1, Math.round(dt * 60)));
+    s.reste = (s.reste || 0) + dt * 45; const pas = Math.floor(s.reste); if (!pas) return; s.reste -= pas; s.fi = Math.min(res.frames.length - 1, s.fi + pas);
     if (s.fi >= res.frames.length - 1) { s.play = false; btn(); }
     draw();
   },

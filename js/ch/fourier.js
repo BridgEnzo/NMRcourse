@@ -1,4 +1,4 @@
-import { $, C, H, nf, nt, col, tex, setup, arrow, plot, slider, lorentz, TAU } from '../core.js';
+import { $, C, H, nf, nt, col, tex, setup, arrow, disque, text, plot, slider, lorentz, TAU } from '../core.js';
 
 const s = { f: 0, nu: 1, T2: 1.5, two: false, nu2: -2.2, a2: 0.7, sweep: false, trace: [] };
 const lines = () => s.two ? [[1, s.nu], [s.a2, s.nu2]] : [[1, s.nu]];
@@ -18,9 +18,8 @@ function draw() {
     pts.push([t, r * ca - i * sa, r * sa + i * ca]);
   }
   {
-    const [g, w, h] = setup($('#ft_w', R)), cx = w / 2, cy = h / 2, Rr = Math.min(w, h) * 0.42 / amp;
-    g.strokeStyle = c.line; g.lineWidth = 1; g.beginPath(); g.moveTo(8, cy); g.lineTo(w - 8, cy); g.moveTo(cx, 8); g.lineTo(cx, h - 8); g.stroke();
-    g.fillStyle = c.mut; g.font = '11px system-ui'; g.fillText('Re', w - 22, cy - 4); g.fillText('Im', cx + 4, 16);
+    const [g, w, h] = setup($('#ft_w', R)), cx = w / 2, cy = h / 2, R0 = Math.min(w / 2 - 26, h / 2 - 10), Rr = R0 / amp;
+    disque(g, cx, cy, R0, null, 4); text(g, 'Re', cx + R0 + 6, cy + 5, c.mut, '12px system-ui'); text(g, 'Im', cx + 6, cy - R0 + 12, c.mut, '12px system-ui');
     g.lineWidth = 1.6;
     for (let k = 1; k <= N; k++) {
       const a = pts[k - 1], b = pts[k];
@@ -32,7 +31,7 @@ function draw() {
     arrow(g, cx, cy, cx + ReS(s.f) * sc, cy - ImS(s.f) * sc, c.b1, 3.5);
   }
   plot($('#ft_q', R), [{ pts: pts.map(p => [p[0], p[1]]), color: c.ink, w: 1.2, fill: [c.z, c.b1], alpha: 0.9 }],
-    { xmin: 0, xmax: Tend, ymin: -amp * 1.1, ymax: amp * 1.1, xlabel: 't →', bottom: 14, top: 8 });
+    { xmin: 0, xmax: Tend, ymin: -amp * 1.1, ymax: amp * 1.1, xlabel: 't →', title: 'partie réelle × rotation' });
   let mxv = s.T2 * 0.3; for (let k = 0; k <= 300; k++) mxv = Math.max(mxv, ReS(-6 + k / 25));
   const full = []; for (let k = 0; k <= 600; k++) { const f = -6 + k / 50; full.push([f, ReS(f)]); }
   plot($('#ft_sp', R), [
@@ -40,7 +39,7 @@ function draw() {
     { pts: s.trace.map(f => [f, ReS(f)]), color: c.acc, w: 2.4 },
   ], {
     xmin: -6, xmax: 6, ymin: -0.08 * mxv, ymax: mxv * 1.1, rev: true, marks: [{ x: s.f }], dots: [{ x: s.f, y: ReS(s.f), color: c.b1 }],
-    ticks: [-6, -4, -2, 0, 2, 4, 6].map(f => [f, String(f).replace('-', '−')]), title: 'spectre Re S(f) — fréquences croissantes vers la gauche',
+    ticks: [-6, -4, -2, 0, 2, 4, 6].map(f => [f, String(f).replace('-', '−')]), title: 'spectre Re S(f), en Hz (croissant vers la gauche)',
   });
   eqs();
 }
@@ -95,7 +94,7 @@ export default {
   draw,
   tick(dt) {
     if (!s.sweep) return;
-    sf.set(Math.max(-6, s.f - dt * 1.6)); s.trace.push(s.f);
+    sf.set(Math.max(-6, s.f - dt * 0.9)); s.trace.push(s.f);
     if (s.f <= -6) s.sweep = false;
     draw();
   },

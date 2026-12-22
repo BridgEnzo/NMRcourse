@@ -72,7 +72,7 @@ export function seqDiagram(cv, items, opt = {}) {
         const is90 = Math.abs(a - 90) < 1, is180 = Math.abs(a - 180) < 1;
         g.lineWidth = 1.4; g.strokeStyle = c.ink;
         g.fillStyle = is180 ? c.card : is90 ? c.ink : c.mut;
-        g.fillRect(xm - pw / 2, y - ph, pw, ph); g.strokeRect(xm - pw / 2, y - ph, pw, ph);
+        g.beginPath(); g.roundRect(xm - pw / 2, y - ph, pw, ph, Math.min(3, pw / 3)); g.fill(); g.stroke();
         const pl = p.label || phn(p.phase), lab = is90 || is180 ? pl : `${Math.round(p.angle)}°${pl}`;
         text(g, lab, xm, y - ph - 3, c.mut, '11px system-ui', 'center');
       }
@@ -80,8 +80,8 @@ export function seqDiagram(cv, items, opt = {}) {
       const y = h - 5, col = it.type === 't1' ? c.z : c.mut, room = x1 - x0 - 4;
       const lab = it.type === 't1' ? (it.frac === 0.5 ? 't₁/2' : 't₁') : it.label;
       const wt = it.type === 't1' ? '600 ' : '';
-      let size = 11; g.font = `${wt}${size}px system-ui`;
-      while (size > 8 && g.measureText(lab).width > room - 8) g.font = `${wt}${--size}px system-ui`;
+      let size = 13; const F = n => `${wt}${n}px Barlow, system-ui, sans-serif`; g.font = F(size);
+      while (size > 9 && g.measureText(lab).width > room - 8) g.font = F(--size);
       const lw = g.measureText(lab).width;
       if (lw < room - 8) { // traits de cote seulement s'il reste de la place
         g.strokeStyle = col; g.lineWidth = 1;
@@ -98,7 +98,7 @@ export function seqDiagram(cv, items, opt = {}) {
       const k = lk(it.obs);
       if (k >= 0) {
         const y = base(k) - ph * 0.45, A = ph * 0.45;
-        g.strokeStyle = c.acc; g.lineWidth = 1.4; g.beginPath();
+        g.strokeStyle = c.m; g.lineWidth = 1.8; g.beginPath();
         for (let s = 0; s <= 80; s++) { const u = s / 80, xx = x0 + 3 + u * (x1 - x0 - 6); const v = y - A * Math.exp(-3 * u) * Math.cos(u * 26); s ? g.lineTo(xx, v) : g.moveTo(xx, v); }
         g.stroke();
       }
@@ -106,7 +106,7 @@ export function seqDiagram(cv, items, opt = {}) {
         const kk = lk(ln); if (ln === it.obs || kk < 0) continue;
         const y = base(kk), bh = ph * 0.38;
         g.fillStyle = c.mut; g.globalAlpha = 0.3; g.fillRect(x0 + 3, y - bh, x1 - x0 - 6, bh); g.globalAlpha = 1;
-        text(g, 'découplage', xm, y - bh - 3, c.mut, '10px system-ui', 'center');
+        text(g, 'découplage', xm, y - bh - 3, c.mut, '11px system-ui', 'center');
       }
     }
   });

@@ -1,4 +1,4 @@
-import { $, C, H, nf, nt, col, tex, sci, setup, arrow, dash, text, slider, TAU } from '../core.js';
+import { $, C, H, nf, nt, col, tex, sci, setup, arrow, dash, text, titre, trace, boule, barre, slider, TAU } from '../core.js';
 
 const NUC = { // γ/2π en MHz/T
   '¹H': 42.5774, '¹³C': 10.7084, '¹⁵N': -4.3173, '¹⁹F': 40.0776, '³¹P': 17.2351,
@@ -19,21 +19,18 @@ function draw() {
     const gmax = 42.5774 * BM;
     const X = b => L + b / BM * (w - L - Rm), Y = e => (T + h - B) / 2 - e / gmax * (h - T - B) / 2 * 0.95;
     g.strokeStyle = c.line; g.lineWidth = 1; g.beginPath(); g.moveTo(L, h - B); g.lineTo(w - Rm, h - B); g.stroke();
-    text(g, 'B₀ (T)', w - 4, h - 8, c.mut, '11px system-ui', 'right');
+    text(g, 'B₀ (T)', w - 4, h - 26, c.mut, '11px system-ui', 'right');
     (small ? [0, 10, 20] : [0, 5, 10, 15, 20]).forEach(b => text(g, b, X(b), h - 8, c.mut, '11px system-ui', 'center'));
     text(g, 'E', L - 22, T + 4, c.mut, '600 13px system-ui');
     const gs = Math.sign(gbar()) || 1, e = gbar() / 2;
     // niveaux α et β (E = ∓ ½ hν)
-    g.lineWidth = 2.5;
-    g.strokeStyle = c.a; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(BM), Y(-e * BM)); g.stroke();
-    g.strokeStyle = c.b; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(BM), Y(e * BM)); g.stroke();
+    trace(g, [[X(0), Y(0)], [X(BM), Y(-e * BM)]], c.a, 2.6); trace(g, [[X(0), Y(0)], [X(BM), Y(e * BM)]], c.b, 2.6);
     text(g, small ? 'β' : 'β (m = −½)', X(BM) + 4, Y(e * BM) + 4, c.b, '600 12px system-ui');
     text(g, small ? 'α' : 'α (m = +½)', X(BM) + 4, Y(-e * BM) + 4, c.a, '600 12px system-ui');
     // B0 courant
     const x0 = X(s.B0), ya = Y(-e * s.B0), yb = Y(e * s.B0);
     dash(g, x0, T, x0, h - B, c.mut, 1);
-    g.fillStyle = c.a; g.beginPath(); g.arc(x0, ya, 4, 0, TAU); g.fill();
-    g.fillStyle = c.b; g.beginPath(); g.arc(x0, yb, 4, 0, TAU); g.fill();
+    boule(g, x0, ya, 5.5, c.a); boule(g, x0, yb, 5.5, c.b);
     if (Math.abs(ya - yb) > 18) {
       arrow(g, x0 + 10, ya, x0 + 10, yb + (yb < ya ? 4 : -4), c.b1, 2);
       arrow(g, x0 + 10, yb, x0 + 10, ya + (ya < yb ? 4 : -4), c.b1, 2);
@@ -45,22 +42,22 @@ function draw() {
     const [g, w, h] = setup($('#z_p', R));
     const p = pol(), exc = p * 1e6 / 2; // excès dans α (si γ>0) par million
     const Na = 5e5 + exc, Nb = 5e5 - exc;
-    const bw = Math.min(60, w / 6.5), T = 44, B = 40, x1 = w * 0.22 - bw / 2, x2 = w * 0.5 - bw / 2;
+    const bw = Math.min(60, w / 6.5), T = 60, B = 40, x1 = w * 0.22 - bw / 2, x2 = w * 0.5 - bw / 2;
     const Y = n => h - B - n / 5e5 * (h - T - B) * 0.92;
-    g.fillStyle = c.a; g.fillRect(x1, Y(Na), bw, h - B - Y(Na));
-    g.fillStyle = c.b; g.fillRect(x2, Y(Nb), bw, h - B - Y(Nb));
+    g.strokeStyle = 'rgba(178,214,215,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(6, h - B); g.lineTo(w * 0.62, h - B); g.stroke();
+    barre(g, x1 + bw / 2, h - B, Y(Na), bw, c.a); barre(g, x2 + bw / 2, h - B, Y(Nb), bw, c.b);
     text(g, 'Nα', x1 + bw / 2, h - B + 16, c.a, '600 13px system-ui', 'center');
     text(g, 'Nβ', x2 + bw / 2, h - B + 16, c.b, '600 13px system-ui', 'center');
-    text(g, Math.round(Na).toLocaleString('fr-FR'), x1 + bw / 2, Y(Na) - (w < 260 ? 20 : 6), c.ink, '11px system-ui', 'center');
+    text(g, Math.round(Na).toLocaleString('fr-FR'), x1 + bw / 2, Y(Na) - (w < 330 ? 21 : 6), c.ink, '11px system-ui', 'center');
     text(g, Math.round(Nb).toLocaleString('fr-FR'), x2 + bw / 2, Y(Nb) - 6, c.ink, '11px system-ui', 'center');
     // loupe sur l'excès
     const xz = w * 0.72, zw = Math.min(46, w * 0.12), top = T + 6, bot = h - B;
     const ex = Math.abs(Na - Nb), scale = (bot - top) / Math.max(ex, 1) * 0.85;
-    g.strokeStyle = c.line; g.strokeRect(xz - 4, top - 4, zw + 8, bot - top + 8);
-    g.fillStyle = c.m; g.fillRect(xz, bot - ex * scale, zw, ex * scale);
+    g.fillStyle = 'rgba(196,177,255,.12)'; g.beginPath(); g.roundRect(xz - 5, top - 4, zw + 10, bot - top + 8, 6); g.fill();
+    barre(g, xz + zw / 2, bot, bot - ex * scale, zw, c.m);
     text(g, 'excès', xz + zw / 2, h - B + 16, c.m, '600 12px system-ui', 'center');
-    text(g, (w < 260 ? 'Δ = ' : '|Nα − Nβ| = ') + Math.round(ex).toLocaleString('fr-FR'), Math.min(xz + zw / 2, w - 40), h - 6, c.m, '12px system-ui', 'center');
-    text(g, 'sur 1 000 000 de spins', 8, 16, c.mut, '12px system-ui');
+    text(g, (w < 330 ? 'Δ = ' : '|Nα − Nβ| = ') + Math.round(ex).toLocaleString('fr-FR'), Math.min(xz + zw / 2, w - 40), h - 6, c.m, '12px system-ui', 'center');
+    titre(g, 'sur 1 million de spins', 6, 15, w - 10, c.ink);
   }
   eqs();
 }

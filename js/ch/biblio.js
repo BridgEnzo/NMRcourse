@@ -31,7 +31,7 @@ export default {
 <h3>Cours et documents gratuits en ligne</h3><ol class="bib">${['keelerNotes', 'keelerCoh', 'goldenberg'].map(item).join('')}</ol>
 <h3>Articles fondateurs (ordre chronologique)</h3><ol class="bib">${articles.filter(k => k !== 'goldenberg').map(item).join('')}</ol>
 <h3>Citer cette application</h3>
-<p class="note">RMN Visuelle — cours interactif de RMN (logiciel libre, licence MIT), ${new Date().getFullYear()}. Les simulations reposent sur les modèles décrits dans les références ci-dessus : équations de Bloch, matrice densité d'un système de deux spins ½ faiblement couplés, impulsions idéales.</p>`;
+<p class="note">RMN Visuelle — cours interactif de RMN (logiciel libre, licence GNU AGPL v3 ; <a href="https://github.com/BridgEnzo/NMRcourse" target="_blank" rel="noopener">code source</a>), ${new Date().getFullYear()}. Les simulations reposent sur les modèles décrits dans les références ci-dessus : équations de Bloch, matrice densité d'un système de deux spins ½ faiblement couplés, impulsions idéales.</p>`;
   },
   draw() {},
 };

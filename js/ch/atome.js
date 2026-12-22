@@ -1,4 +1,4 @@
-import { $, C, H, nt, col, tex, setup, arrow, dash, text, TAU } from '../core.js';
+import { $, C, H, nt, col, tex, setup, arrow, dash, text, boule, rgba, TAU } from '../core.js';
 
 // ---------------------------------------------------------------------
 //  Chapitre 1 : les bases d'atomistique utiles à la RMN.
@@ -47,10 +47,9 @@ function parity() {
 function drawNucleus() {
   const c = C(), [g, w, h] = setup($('#a_n', R));
   const cx = w / 2, cy = h / 2 + 4, n = A();
-  const rb = Math.min(w, h) * 0.07 * Math.min(1, 3.2 / Math.sqrt(Math.max(n, 1)) + 0.25);
+  const rb = Math.min(w, h) * 0.085 * Math.min(1, 3.2 / Math.sqrt(Math.max(n, 1)) + 0.25);
   // nuage électronique, hors d'échelle
-  g.strokeStyle = c.line; g.setLineDash([3, 4]); g.lineWidth = 1;
-  g.beginPath(); g.arc(cx, cy, Math.min(w, h) * 0.44, 0, TAU); g.stroke(); g.setLineDash([]);
+  const Rn = Math.min(w, h) * 0.46, nu = g.createRadialGradient(cx, cy, Rn * 0.1, cx, cy, Rn); nu.addColorStop(0, 'rgba(142,214,234,.34)'); nu.addColorStop(0.6, 'rgba(142,214,234,.13)'); nu.addColorStop(1, 'rgba(142,214,234,0)'); g.fillStyle = nu; g.beginPath(); g.arc(cx, cy, Rn, 0, TAU); g.fill();
   if (w < 300) text(g, `${s.Z} e⁻`, w - 6, 18, c.mut, '11px system-ui', 'right');
   else text(g, `${s.Z} électron${s.Z > 1 ? 's' : ''} (nuage, hors d'échelle)`, w - 6, 18, c.mut, '11px system-ui', 'right');
   // répartition déterministe protons / neutrons
@@ -58,9 +57,8 @@ function drawNucleus() {
   const ga = Math.PI * (3 - Math.sqrt(5));
   for (let k = n - 1; k >= 0; k--) {
     const r = rb * 1.05 * Math.sqrt(k + 0.5), a = k * ga, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a);
-    g.fillStyle = kinds[k] === 'p' ? c.x : c.mut; g.strokeStyle = c.card; g.lineWidth = 1.5;
-    g.beginPath(); g.arc(x, y, rb, 0, TAU); g.fill(); g.stroke();
-    if (rb > 7 && kinds[k] === 'p') text(g, '+', x, y + 4, '#fff', '600 11px system-ui', 'center');
+    boule(g, x, y, rb, kinds[k] === 'p' ? c.x : c.mut);
+    if (rb > 7 && kinds[k] === 'p') text(g, '+', x, y + 4, '#2b0d05', '600 13px system-ui', 'center');
   }
   text(g, label(), 10, 22, c.ink, '700 20px system-ui');
   text(g, `${s.Z} proton${s.Z > 1 ? 's' : ''}`, 10, h - 26, c.x, '600 12px system-ui');
@@ -92,15 +90,14 @@ function drawSpin() {
     const th = Math.acos(m / mod), side = i % 2 ? -1 : 1;
     const x = cx + side * L * Math.sin(th), y = cy - L * Math.cos(th);
     // cône : le vecteur peut se trouver n'importe où sur ce cône
-    g.globalAlpha = 0.18; g.strokeStyle = colm(m); g.lineWidth = 1;
-    g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx - side * L * Math.sin(th), y); g.stroke();
-    g.beginPath(); g.ellipse(cx, y, L * Math.sin(th), Math.max(2, L * Math.sin(th) * 0.18), 0, 0, TAU); g.stroke();
+    const rx = L * Math.sin(th), ry = Math.max(2, rx * 0.2); g.fillStyle = rgba(colm(m), 0.12); g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx - rx, y); g.lineTo(cx + rx, y); g.closePath(); g.fill();
+    g.fillStyle = rgba(colm(m), 0.2); g.strokeStyle = rgba(colm(m), 0.7); g.lineWidth = 1.2; g.beginPath(); g.ellipse(cx, y, rx, ry, 0, 0, TAU); g.fill(); g.stroke();
     g.globalAlpha = 1;
     arrow(g, cx, cy, x, y, colm(m), 2.5);
     dash(g, x, y, cx, y, colm(m), 1);
     // étiquette gardée dans le cadre : côté du vecteur, sinon ramenée vers l'intérieur
     const lab = `${w < 300 ? '' : 'm = '}${m > 0 ? '+' : m < 0 ? '−' : ''}${frac(Math.abs(m))}`;
-    g.font = '600 12px system-ui'; const tw = g.measureText(lab).width;
+    g.font = '600 14px Barlow, system-ui, sans-serif'; const tw = g.measureText(lab).width;
     let lx = side > 0 ? x + 8 : x - 8 - tw; lx = Math.max(2, Math.min(wl - tw - 2, lx));
     text(g, lab, lx, y - 6, colm(m), '600 12px system-ui');
   });
@@ -205,6 +202,7 @@ export default {
   <p>Le ¹³C est donc environ 5 900 fois moins sensible que le ¹H : d'où les longues accumulations, et les astuces de transfert de polarisation comme l'INEPT (chapitre {{ch:inept}}).</p>
 
   <h3>7. Et sans champ magnétique ?</h3>
+  <div class="try"><b>Attention :</b> les cônes représentent les deux états que donnerait une <b>mesure</b> de I<sub>z</sub>. Dans l'échantillon, les spins ne se rangent pas en deux camps : ils pointent dans toutes les directions, avec un très léger surplus du côté du champ (étape {{ch:d-aimant}}).</div>
   <p>En l'absence de champ, les 2I + 1 orientations ont <b>exactement la même énergie</b> : on dit qu'elles sont dégénérées, et rien ne distingue « haut » de « bas ». Dès qu'on applique un champ B₀, l'énergie dépend de l'orientation <span class="im" data-tex="E=-\mu_zB_0=-\gamma\hbar B_0\,m"></span> et les niveaux se séparent : c'est l'<b>effet Zeeman</b>, sujet du chapitre suivant ({{ch:zeeman}}).</p>
   <div class="try"><b>Essaie :</b> choisis ¹H puis « allumer B₀ » : deux niveaux apparaissent, m = +½ en bas. Passe à ¹⁵N (γ < 0) : l'ordre s'inverse. Avec ²³Na (I = 3/2), on obtient quatre niveaux également espacés.</div>
 </div>`,

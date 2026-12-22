@@ -1,6 +1,6 @@
 import { seqDiagram, pickable } from '../diagram.js';
 import { hashParts, writeHash, queryString, shareURL, store, stored, parseQuery, encPhase, decPhase, num, undoStack, chipControls, blockOpsHTML, wireBlockOps, undoKeys, copyLink } from '../seqedit.js';
-import { $, C, H, nf, nt, col, tex, sphere, dragView, plot, slider, lorentz, coalesce, DEG, TAU } from '../core.js';
+import { $, C, H, nf, nt, col, tex, sphere, dragView, plot, slider, lorentz, coalesce, DEG, TAU, nuance } from '../core.js';
 
 // ---------------------------------------------------------------------
 //  Constructeur de séquences : un spin, des isochromats (inhomogénéité),
@@ -130,7 +130,7 @@ function draw() {
   const c = C(), fr = sim.frames[Math.min(s.fi, sim.frames.length - 1)];
   const bi = fr.bi, b = s.blocks[bi];
   const arrows = [{ v: fr.net, color: c.m, w: 4.5 }];
-  if (s.iso) fr.iso.forEach((v, k) => arrows.push({ v, color: `hsl(${220 - k / (fr.iso.length - 1) * 200} 70% 50%)`, w: 1.4, alpha: 0.6 }));
+  if (s.iso) fr.iso.forEach((v, k) => arrows.push({ v, color: nuance(k / (fr.iso.length - 1)), w: 1.4, alpha: 0.6 }));
   const trail = [];
   for (let k = s.fi; k >= 0 && sim.frames[k].bi === bi && trail.length < 160; k--) trail.unshift(sim.frames[k].net);
   sphere($('#q_s', R), arrows, { b1: b && b.t === 'p' && fr.f < 1 ? b.ph : null, trail, shadow: true });
@@ -245,7 +245,7 @@ function pick(i) {
   let k = sim.frames.findIndex(f => f.bi === i); if (k < 0) k = sim.frames.length - 1;
   s.fi = k; s.play = true; btn(); draw();
 }
-const btn = () => { $('#q_an', R).textContent = s.play ? '⏸ Pause' : '▶ Jouer la séquence'; };
+const btn = () => { $('#q_an', R).textContent = s.play ? '❚❚ Pause' : '▶ Jouer la séquence'; };
 
 export default {
   id: 'sequence', nav: 'Concevoir : un spin',
@@ -344,7 +344,7 @@ export default {
   draw() { draw(); persist(); },
   tick(dt) {
     if (!s.play || !sim) return;
-    s.fi = Math.min(sim.frames.length - 1, s.fi + Math.max(1, Math.round(dt * 60)));
+    s.reste = (s.reste || 0) + dt * 45; const pas = Math.floor(s.reste); if (!pas) return; s.reste -= pas; s.fi = Math.min(sim.frames.length - 1, s.fi + pas);
     if (s.fi >= sim.frames.length - 1) { s.play = false; btn(); }
     draw();
   },
